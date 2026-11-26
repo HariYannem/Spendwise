@@ -9,6 +9,7 @@ import { ReportsPage } from "./pages/ReportsPage";
 import { SavingsGoalsPage } from "./pages/SavingsGoalsPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { TransactionsPage } from "./pages/TransactionsPage";
+import { UserGuidePage } from "./pages/UserGuidePage";
 import { ProtectedRoute, PublicOnlyRoute } from "./routes/ProtectedRoute";
 
 export default function App() {
@@ -27,6 +28,7 @@ export default function App() {
           <Route path="/goals" element={<SavingsGoalsPage />} />
           <Route path="/reports" element={<ReportsPage />} />
           <Route path="/assistant" element={<AssistantPage />} />
+          <Route path="/guide" element={<UserGuidePage />} />
           <Route path="/settings" element={<SettingsPage />} />
         </Route>
       </Route>

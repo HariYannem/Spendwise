@@ -26,10 +26,11 @@ from app.schemas.ai import ChatResponse, ToolCallSummary
 from app.services.ai.chat import ChatTools
 from app.services.category_service import accessible_categories_filter
 from app.services.forecast_service import build_forecast
-from app.services.ml.entry_parser import MONTHS
+from app.services.ml.advice import affordability, build_advice, next_month_plan, recurring_payments, round_up
+from app.services.ml.entry_parser import MONTHS, find_amount
 from app.services.ml.naive_bayes import NaiveBayes
 from app.services.ml.seed_examples import SEED_EXAMPLES
-from app.services.ml.text import features, words
+from app.services.ml.text import words
 from app.utils.dates import add_months, first_day_of_month, month_range
 from app.utils.money import ZERO, money
 
@@ -40,7 +41,37 @@ INTENT_EXAMPLES: dict[str, list[str]] = {
         "how much did i spend", "how much have i spent this month", "how much did i spend on food last month",
         "total spending in october", "what did i spend on travel", "my expenses this month", "how much money went on shopping",
         "spending on uber", "how much on swiggy", "total expenses", "what are my expenses", "spent on groceries",
-        "how much do i spend on rent", "cost of transport last month",
+        "how much do i spend on rent", "cost of transport last month", "how much did i spend yesterday",
+        "what did i spend today", "how much did i spend last week", "what did i buy last week", "what did i pay for rent",
+    ],
+    "save_tips": [
+        "where can i cut down costs", "how can i save more next month", "how do i reduce my expenses", "any tips to save money",
+        "what should i spend less on", "where can i save", "how to cut costs", "help me save money", "how can i spend less",
+        "suggest ways to save", "where am i overspending", "why is my spending so high", "how do i save more",
+        "where can i cut back", "what can i cut", "reduce spending next month", "save for next month", "money saving tips",
+        "what expenses can i reduce", "plan to save more",
+    ],
+    "spending_check": [
+        "am i spending too much on food", "is my spending normal", "is my shopping too high", "am i overspending on travel",
+        "is this a lot for food", "is my food spending normal", "do i spend too much", "is my spending high this month",
+        "am i spending more than usual", "is entertainment spending too much",
+    ],
+    "afford": [
+        "can i afford a phone", "can i afford a 10000 phone", "can i buy a laptop this month", "do i have enough money for a trip",
+        "is it ok to spend 5000", "can i afford it", "should i buy a new tv", "can i spend 20000 on a holiday",
+        "will i have money for a purchase", "afford",
+    ],
+    "left": [
+        "how much money do i have left", "how much is left this month", "what is left after expenses", "how much can i still spend",
+        "money remaining this month", "how much do i have left to spend", "balance left", "remaining money",
+    ],
+    "summary": [
+        "give me a summary of this month", "summary", "overview of my finances", "how am i doing this month",
+        "how is my month going", "monthly summary", "summarise my spending", "quick overview", "how are my finances",
+    ],
+    "subscriptions": [
+        "which subscriptions do i have", "my subscriptions", "recurring payments", "what do i pay every month",
+        "list my subscriptions", "monthly bills", "regular payments", "how much do subscriptions cost", "netflix spotify subscriptions",
     ],
     "income": [
         "how much did i earn", "what was my income", "how much salary did i get", "total income last month",
@@ -50,7 +81,7 @@ INTENT_EXAMPLES: dict[str, list[str]] = {
     "top_categories": [
         "where does my money go", "what do i spend the most on", "top spending categories", "biggest categories",
         "which category did i spend most", "breakdown of my spending", "spending by category", "category wise expenses",
-        "where am i spending", "highest spending category",
+        "where am i spending", "highest spending category", "what is my biggest spending category",
     ],
     "largest": [
         "biggest expenses", "largest transactions", "most expensive purchase", "top expenses this month",
@@ -71,8 +102,8 @@ INTENT_EXAMPLES: dict[str, list[str]] = {
         "did my food spending go up", "increase compared to previous month",
     ],
     "savings": [
-        "how much did i save", "what is my savings rate", "net savings", "how much is left after expenses",
-        "income minus expenses", "did i save money this month", "my net balance", "savings this month",
+        "how much did i save", "what is my savings rate", "net savings", "savings rate this month",
+        "income minus expenses", "did i save money this month", "my net balance", "how much have i saved this month",
     ],
     "count": [
         "how many transactions", "number of transactions", "how many times did i order food", "how many purchases",
@@ -93,21 +124,57 @@ INTENT_EXAMPLES: dict[str, list[str]] = {
 
 HELP_TEXT = (
     "I can answer questions about your own data, for example:\n"
+    "- Where can I cut down costs next month?\n"
     "- How much did I spend on food last month?\n"
-    "- What do I spend the most on?\n"
-    "- Am I on track with my budgets?\n"
-    "- Did I spend more than last month?\n"
-    "- How are my savings goals doing?\n"
-    "- How much will I spend this month?"
+    "- Am I spending too much on shopping?\n"
+    "- Can I afford a ₹15,000 phone?\n"
+    "- How much do I have left this month?\n"
+    "- Which subscriptions do I have?\n"
+    "- Am I on track with my budgets?"
 )
 
+FOLLOW_UPS: dict[str, list[str]] = {
+    "save_tips": ["Which subscriptions do I have?", "Am I on track with my budgets?"],
+    "spending_check": ["Where can I cut down costs?", "Did I spend more than last month?"],
+    "afford": ["How much do I have left this month?", "Where can I cut down costs?"],
+    "left": ["Can I afford a ₹10,000 purchase?", "Where can I cut down costs?"],
+    "summary": ["Where can I cut down costs?", "What were my biggest expenses?"],
+    "spending": ["Is that more than usual?", "Where can I cut down costs?"],
+    "top_categories": ["Where can I cut down costs?", "Did I spend more than last month?"],
+    "compare": ["Where can I cut down costs?", "What do I spend the most on?"],
+    "budgets": ["Where can I cut down costs?", "How much will I spend this month?"],
+    "subscriptions": ["Where can I cut down costs?", "How much do I have left this month?"],
+    "largest": ["Where can I cut down costs?", "Which subscriptions do I have?"],
+    "savings": ["Where can I save more next month?", "How are my savings goals doing?"],
+    "goals": ["Where can I save more next month?", "How much do I have left this month?"],
+    "forecast": ["Where can I cut down costs?", "Am I on track with my budgets?"],
+}
+
+INTENT_WORD_RE = re.compile(r"[a-z]+")
+INTENT_STOPWORDS = frozenset("a an the i my me is it to of in on for do did does am are be was this that".split())
+
+
+def intent_features(question: str) -> list[str]:
+    """Words and word pairs. Unlike category features, keeps verbs like 'spend', 'save' and 'cut'."""
+    toks = [w for w in INTENT_WORD_RE.findall(question.lower()) if w not in INTENT_STOPWORDS]
+    return [f"w:{w}" for w in toks] + [f"b:{a}_{b}" for a, b in zip(toks, toks[1:])]
+
+
 _intent_model = NaiveBayes(alpha=0.3).fit(
-    (features(q), intent, 1.0) for intent, qs in INTENT_EXAMPLES.items() for q in qs
+    (intent_features(q), intent, 1.0) for intent, qs in INTENT_EXAMPLES.items() for q in qs
+)
+
+
+GREETING_RE = re.compile(
+    r"^\s*(hi|hello|hey|hiya|help|thanks|thank you|thank u|ok|okay|good (morning|afternoon|evening))[\s!.,]*(there|assistant)?[\s!.]*$",
+    re.I,
 )
 
 
 def classify_intent(question: str) -> tuple[str | None, float]:
-    ranked = _intent_model.predict(features(question))
+    if GREETING_RE.match(question):
+        return "help", 1.0
+    ranked = _intent_model.predict(intent_features(question))
     if not ranked:
         return None, 0.0
     intent, prob = ranked[0]
@@ -194,11 +261,21 @@ def find_category_or_merchant(db: Session, user_id: uuid.UUID, question: str) ->
             best, best_score = c, score
     if best is not None:
         return best, None
-    seed_words = {w for phrases in SEED_EXAMPLES.values() for p in phrases for w in words(p) if len(w) >= 4}
     for w in words(question):
-        if w in seed_words:
+        if w in _MERCHANT_WORDS:
             return None, w
     return None, None
+
+
+# Words that are general finance talk, not a merchant or item to search for.
+NOT_MERCHANT = frozenset(
+    """money month monthly left total cost costs save saving savings tips spend spending expenses expense
+    recurring regular every next last budget budgets bill bills payment payments income salary interest gift
+    refund sales other lottery prize reimbursement deposit membership subscription""".split()
+)
+_MERCHANT_WORDS = {
+    w for phrases in SEED_EXAMPLES.values() for p in phrases for w in words(p) if len(w) >= 4 and w not in NOT_MERCHANT
+}
 
 
 # --- answers -------------------------------------------------------------------------
@@ -397,7 +474,142 @@ class Assistant:
         period = find_period(question, self.today)
         category, keyword = find_category_or_merchant(self.db, self.user.id, question)
         reply = getattr(self, intent)(question, period, category, keyword)
+        follow = [f for f in FOLLOW_UPS.get(intent, []) if f.lower().rstrip("?") not in question.lower()]
+        if follow:
+            reply += "\n\nYou could also ask: " + " · ".join(follow[:2])
         return ChatResponse(reply=reply, data_used=self.used)
+
+    # --- SW-28: advice ------------------------------------------------------------------
+
+    def _advice(self):
+        advice = build_advice(self.db, self.user, self.today)
+        self.used.append(ToolCallSummary(
+            tool="advice",
+            description=f"Spending by category for {advice.month_label} compared with your recent months, budgets and repeat purchases",
+        ))
+        return advice
+
+    def save_tips(self, q: str, period: Period, category, keyword) -> str:
+        advice = self._advice()
+        if not advice.categories:
+            return "I don't see any spending yet, so there's nothing to cut back on. Add a few transactions and ask again."
+        if not advice.tips:
+            return (
+                "Your spending looks steady: nothing is running above your usual and no budgets are over. "
+                "To save more, try setting budgets for your biggest categories (Budgets → Suggest budgets)."
+            )
+        lines = [f"Here's where you could save about {self.fmt(advice.total_saving)} next month:"]
+        lines += [f"{i}. {t.text}" for i, t in enumerate(advice.tips, start=1)]
+        plan = next_month_plan(advice)
+        if plan:
+            lines.append("\nSuggested limits for next month: " + ", ".join(f"{n} {self.fmt(a)}" for n, a in plan) + ".")
+            lines.append("You can set these on the Budgets page (Suggest budgets).")
+        if not advice.has_history:
+            lines.append("These are based on this month only; tips get more personal once you have a few months of data.")
+        return "\n".join(lines)
+
+    def spending_check(self, q: str, period: Period, category, keyword) -> str:
+        advice = self._advice()
+        if category is None:
+            total_now = sum((c.this_month for c in advice.categories), ZERO)
+            with_usual = [c for c in advice.categories if c.usual is not None]
+            if with_usual and not any(c.usual for c in with_usual):
+                with_usual = []
+            if not with_usual:
+                return f"You're at {self.fmt(total_now)} this month. I need at least one earlier month of data to tell you whether that's normal for you."
+            usual_total = sum((c.usual for c in with_usual), ZERO)
+            above = [c for c in with_usual if c.usual and c.this_month > c.usual * Decimal("1.2")]
+            verdict = "higher than" if total_now > usual_total * Decimal("1.1") else "lower than" if total_now < usual_total * Decimal("0.9") else "about the same as"
+            reply = f"This month is {verdict} usual: {self.fmt(total_now)} vs your usual {self.fmt(usual_total)} a month."
+            if above:
+                reply += "\nRunning above usual: " + ", ".join(f"{c.name} ({self.fmt(c.this_month)} vs {self.fmt(c.usual)})" for c in above) + "."
+            return reply
+        pic = next((c for c in advice.categories if c.name == category.name), None)
+        if pic is None or pic.this_month == 0:
+            return f"You haven't spent anything on {category.name} this month."
+        total = sum((c.this_month for c in advice.categories), ZERO)
+        share = (pic.this_month / total * 100).quantize(Decimal("1")) if total else Decimal("0")
+        heading = f"{self.fmt(pic.so_far)} so far" + (f", heading for {self.fmt(pic.this_month)}" if pic.this_month > pic.so_far else "")
+        if pic.usual is None:
+            return (f"{category.name} is {heading} this month, {share}% of your spending. "
+                    "I need an earlier month of data to say whether that's high for you.")
+        if pic.usual == 0:
+            return (f"{category.name} is new this month: {heading}, and nothing in your previous months. "
+                    f"It's {share}% of your spending.")
+        if pic.this_month > pic.usual * Decimal("1.2"):
+            verdict = f"Yes, it's higher than usual: {heading} vs your usual {self.fmt(pic.usual)} a month."
+            tip = next((t for t in advice.tips if t.category == category.name), None)
+            if tip:
+                verdict += f"\n{tip.text}"
+        elif pic.this_month < pic.usual * Decimal("0.8"):
+            verdict = f"No, it's lower than usual: {heading} vs your usual {self.fmt(pic.usual)}. Nice work."
+        else:
+            verdict = f"It's normal for you: {heading} vs your usual {self.fmt(pic.usual)} a month."
+        return f"{verdict}\n{category.name} is {share}% of your spending this month."
+
+    def afford(self, q: str, period: Period, category, keyword) -> str:
+        price, _ = find_amount(q)
+        if price is None:
+            return 'Tell me the price, for example "Can I afford a ₹15,000 phone?", and I\'ll check it against this month.'
+        a = affordability(self.db, self.user, self.today, price)
+        self.used.append(ToolCallSummary(tool="affordability", description=f"Income, spending and expected spending for {self.today:%B %Y}"))
+        if a["income"] == 0:
+            return "I can't see any income yet, so I can't tell what's left over. Add your income and ask again."
+        left = a["left"]
+        est = " (estimate)" if a["estimate"] else ""
+        basis = (f"Based on {a['income_source']} of {self.fmt(a['income'])} and expected spending of "
+                 f"{self.fmt(a['expected'])} this month{est}, you'd have about {self.fmt(left)} left.")
+        if price <= left * Decimal("0.5"):
+            return f"Yes, comfortably. {basis} After spending {self.fmt(price)} you'd still have {self.fmt(left - price)}."
+        if price <= left:
+            return f"Yes, but it's tight. {basis} After {self.fmt(price)} you'd have {self.fmt(left - price)} for the rest of the month."
+        short = price - max(left, ZERO)
+        return (f"Not comfortably this month. {basis} You'd be {self.fmt(short)} short. "
+                f"Saving {self.fmt(round_up(short / 2))} a month would cover it in 2 months.")
+
+    def left(self, q: str, period: Period, category, keyword) -> str:
+        a = affordability(self.db, self.user, self.today, Decimal("0"))
+        self.used.append(ToolCallSummary(tool="affordability", description=f"Income and spending for {self.today:%B %Y}"))
+        if a["income"] == 0:
+            return f"You've spent {self.fmt(a['spent'])} this month, and I can't see any income yet."
+        now = a["income"] - a["spent"]
+        reply = f"You have {self.fmt(now)} left this month ({self.fmt(a['income'])} income minus {self.fmt(a['spent'])} spent)."
+        if a["estimate"] and a["expected"] > a["spent"]:
+            reply += f" With your usual spending for the remaining {a['days_left']} days, expect about {self.fmt(a['left'])} at month end (estimate)."
+        return reply
+
+    def summary(self, q: str, period: Period, category, keyword) -> str:
+        data = self._search(period)
+        income, expense = Decimal(data["total_income"]), Decimal(data["total_expense"])
+        if income == 0 and expense == 0:
+            return f"Nothing recorded for {period.label} yet."
+        lines = [f"{period.label}: {self.fmt(income)} in, {self.fmt(expense)} out, {self.fmt(income - expense)} saved."]
+        top = self._breakdown(period, "expense")[:1]
+        if top:
+            lines.append(f"Biggest spend: {top[0][0]} ({self.fmt(top[0][1])}).")
+        if period.month == first_day_of_month(self.today):
+            budgets, _ = self.tools.get_budgets({"month": period.month.strftime("%Y-%m")})
+            over = [b["category"] for b in budgets["budgets"] if b["status"] == "over budget"]
+            if over:
+                lines.append("Over budget: " + ", ".join(over) + ".")
+            advice = build_advice(self.db, self.user, self.today)
+            if advice.tips:
+                lines.append(f"Top tip: {advice.tips[0].text}")
+        return "\n".join(lines)
+
+    def subscriptions(self, q: str, period: Period, category, keyword) -> str:
+        items = recurring_payments(self.db, self.user.id, self.today)
+        self.used.append(ToolCallSummary(tool="recurring", description="Repeating payments and subscriptions in the last 4 months"))
+        if not items:
+            return ("I didn't find any subscriptions or repeating payments in the last 4 months. "
+                    "Payments show up here once the same one appears in two different months.")
+        total = sum((amt for _, _, amt, _ in items), ZERO)
+        lines = [f"Repeating payments I found (about {self.fmt(total)} a month):"]
+        for desc, cat, amt, months in items[:8]:
+            seen = f"seen in {months} months" if months > 1 else "this month"
+            lines.append(f"- {desc} ({cat}): {self.fmt(amt)}, {seen}")
+        lines.append("Cancelling ones you no longer use is an easy saving.")
+        return "\n".join(lines)
 
 
 def answer_question(db: Session, user: User, question: str, today: date | None = None) -> ChatResponse:

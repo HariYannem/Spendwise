@@ -1,4 +1,4 @@
-import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { TrendPoint } from "../../types";
 import { CHART_INK, SERIES_COLORS } from "../../utils/colors";
 import { toNumber } from "../../utils/currency";
@@ -24,6 +24,7 @@ export function TrendChart({ data, format, height = 280, projected }: TrendChart
   const showProjected = Boolean(projected && data.some((p) => p.month === projected.month));
 
   return (
+    <div className="min-w-0">
     <div style={{ width: "100%", height }}>
       <ResponsiveContainer>
         <BarChart data={chartData} barGap={2} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
@@ -41,7 +42,6 @@ export function TrendChart({ data, format, height = 280, projected }: TrendChart
             formatter={(value) => format(Number(value))}
             contentStyle={{ borderRadius: 8, borderColor: "#e2e8f0", fontSize: 13 }}
           />
-          <Legend iconType="circle" wrapperStyle={{ fontSize: 12, color: CHART_INK.axis }} />
           <Bar dataKey="Income" fill={SERIES_COLORS.income} radius={[4, 4, 0, 0]} maxBarSize={28} />
           <Bar dataKey="Expenses" fill={SERIES_COLORS.expense} radius={[4, 4, 0, 0]} maxBarSize={28} />
           {showProjected && (
@@ -57,6 +57,24 @@ export function TrendChart({ data, format, height = 280, projected }: TrendChart
           )}
         </BarChart>
       </ResponsiveContainer>
+    </div>
+      {/* Our own legend (wraps on narrow cards and shows the dashed "projected" swatch). */}
+      <ul className="mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs" style={{ color: CHART_INK.axis }}>
+        <li className="flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: SERIES_COLORS.income }} aria-hidden="true" />
+          Income
+        </li>
+        <li className="flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: SERIES_COLORS.expense }} aria-hidden="true" />
+          Expenses
+        </li>
+        {showProjected && (
+          <li className="flex items-center gap-1.5">
+            <span className="h-2.5 w-3 rounded-sm border border-dashed" style={{ borderColor: SERIES_COLORS.expense }} aria-hidden="true" />
+            Projected this month (estimate)
+          </li>
+        )}
+      </ul>
     </div>
   );
 }

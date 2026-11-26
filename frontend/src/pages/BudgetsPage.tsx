@@ -3,6 +3,7 @@ import { budgetsApi } from "../api/budgets";
 import { getErrorMessage } from "../api/client";
 import { BudgetCard } from "../components/budgets/BudgetCard";
 import { BudgetForm, type BudgetFormValues } from "../components/budgets/BudgetForm";
+import { BudgetSuggestionsPanel } from "../components/budgets/BudgetSuggestionsPanel";
 import { ConfirmDialog } from "../components/common/ConfirmDialog";
 import { EmptyState, ErrorAlert, PageHeader, SuccessAlert } from "../components/common/Feedback";
 import { Icon } from "../components/common/Icon";
@@ -24,6 +25,7 @@ export function BudgetsPage() {
   const { data, loading, error, reload } = useApi(() => budgetsApi.list(month), [month]);
 
   const [formOpen, setFormOpen] = useState(false);
+  const [suggestOpen, setSuggestOpen] = useState(false);
   const [editing, setEditing] = useState<Budget | null>(null);
   const [deleting, setDeleting] = useState<Budget | null>(null);
   const [busy, setBusy] = useState(false);
@@ -90,6 +92,9 @@ export function BudgetsPage() {
         actions={
           <>
             <MonthPicker value={month} onChange={setMonth} />
+            <button type="button" className="btn-secondary" onClick={() => setSuggestOpen(true)}>
+              <Icon name="sparkles" className="h-4 w-4" /> Suggest budgets
+            </button>
             <button type="button" className="btn-secondary" onClick={copyPrevious} disabled={busy}>
               <Icon name="copy" className="h-4 w-4" /> Copy last month
             </button>
@@ -121,7 +126,7 @@ export function BudgetsPage() {
           {data.budgets.length === 0 ? (
             <EmptyState
               title={`No budgets for ${formatMonthLabel(month)}`}
-              description="Create a budget for a category, or copy last month's budgets."
+              description="Create a budget for a category, get suggestions from your recent spending, or copy last month's budgets."
               action={
                 <button type="button" className="btn-primary" onClick={() => setFormOpen(true)}>
                   <Icon name="plus" className="h-4 w-4" /> New budget
@@ -156,6 +161,23 @@ export function BudgetsPage() {
           onSubmit={handleSubmit}
           onCancel={closeForm}
         />
+      </Modal>
+
+      <Modal open={suggestOpen} title={`Suggested budgets for ${formatMonthLabel(month)}`} onClose={() => setSuggestOpen(false)} size="lg">
+        {suggestOpen && (
+          <BudgetSuggestionsPanel
+            month={month}
+            format={format}
+            onCancel={() => setSuggestOpen(false)}
+            onApplied={({ created, updated }) => {
+              setSuggestOpen(false);
+              setActionError(null);
+              const parts = [created && `added ${created}`, updated && `updated ${updated}`].filter(Boolean);
+              setNotice(parts.length ? `Budgets ${parts.join(" and ")}.` : "No changes were needed.");
+              reload();
+            }}
+          />
+        )}
       </Modal>
 
       <ConfirmDialog

@@ -2,14 +2,15 @@ import { useEffect, useState } from "react";
 import { aiApi } from "../api/ai";
 import type { AIStatus } from "../types";
 
-// Shared by every component and refreshed at most every 30 seconds, so starting
-// Ollama (or downloading a model) is picked up without reloading the page.
+// Shared by every component and refreshed at most every 30 seconds, so installing
+// Tesseract (photo receipts) is picked up without reloading the page.
 const MAX_AGE_MS = 30_000;
 // If the status check fails, keep SpendWise's own features visible (they report their own errors)
-// and hide receipt scanning, which needs an outside model.
+// and hide receipt scanning until the server confirms it.
 const OFF: AIStatus = {
   enabled: true,
   receipt_scanning: false,
+  receipt_photos: false,
   provider: "off",
   model: null,
   message: "Couldn't check whether receipt scanning is available.",

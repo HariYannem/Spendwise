@@ -12,10 +12,12 @@ interface Turn extends ChatMessage {
 }
 
 const EXAMPLES = [
-  "How much did I spend on food last month?",
-  "Which category grew the most compared with last month?",
-  "Am I on track with my budgets this month?",
-  "How long until I reach my savings goals?",
+  "Where can I cut down costs next month?",
+  "Am I spending too much on food?",
+  "Can I afford a ₹15,000 phone?",
+  "How much do I have left this month?",
+  "Which subscriptions do I have?",
+  "Give me a summary of this month",
 ];
 
 /** SW-14: read-only chat assistant over the user's own data. */
@@ -69,7 +71,7 @@ export function AssistantPage() {
     <div className="flex flex-col">
       <PageHeader
         title="Assistant"
-        subtitle="Ask questions about your spending, budgets and goals. It can read your data but can't change anything."
+        subtitle="Ask about your spending, where to save, budgets and goals. It reads your data but can't change anything."
         actions={
           turns.length > 0 && (
             <button type="button" className="btn-secondary" onClick={() => setTurns([])} disabled={sending}>

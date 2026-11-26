@@ -20,13 +20,18 @@ class NaiveBayes:
         self.label_total: dict[str, float] = defaultdict(float)
         self.vocab: set[str] = set()
 
-    def fit(self, samples: Iterable[tuple[list[str], str, float]]) -> "NaiveBayes":
+    def fit(
+        self, samples: Iterable[tuple[list[str], str, float]], priors: dict[str, float] | None = None
+    ) -> "NaiveBayes":
+        """Learn from (tokens, label, weight) samples. ``priors`` optionally sets how likely each
+        label is before looking at the words; by default it follows the sample weights."""
         for tokens, label, weight in samples:
             self.label_weight[label] += weight
             for t in tokens:
                 self.token_weight[label][t] += weight
                 self.label_total[label] += weight
                 self.vocab.add(t)
+        self.prior_weight = dict(priors) if priors else dict(self.label_weight)
         return self
 
     @property
@@ -39,10 +44,11 @@ class NaiveBayes:
         if not known or not self.label_weight:
             return []
         v = len(self.vocab)
-        total = sum(self.label_weight.values())
+        prior = getattr(self, "prior_weight", None) or self.label_weight
+        total = sum(prior.get(label, 0.0) for label in self.label_weight) or 1.0
         scores: dict[str, float] = {}
-        for label, lw in self.label_weight.items():
-            score = math.log(lw / total)
+        for label in self.label_weight:
+            score = math.log(max(prior.get(label, 0.0), 1e-9) / total)
             denom = self.label_total[label] + self.alpha * v
             counts = self.token_weight[label]
             for t in known:

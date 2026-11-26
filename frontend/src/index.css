@@ -28,7 +28,13 @@
 
 @layer components {
   .card {
-    @apply rounded-xl border border-slate-200 bg-white p-5 shadow-sm;
+    @apply min-w-0 rounded-xl border border-slate-200 bg-white p-5 shadow-sm;
+  }
+  /* Grid and flex children may shrink below their content's width, so a wide chart,
+     table or row of numbers scrolls or wraps inside its card instead of widening the page. */
+  .grid > *,
+  .flex-1 {
+    min-width: 0;
   }
   .label {
     @apply mb-1 block text-sm font-medium text-slate-700;

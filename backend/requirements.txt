@@ -18,3 +18,8 @@ httpx>=0.27
 httpx>=0.27          # optional Ollama provider (receipt scanning)
 anthropic>=2.10,<3   # optional Claude API provider (receipt scanning)
 python-multipart>=0.0.20
+
+# receipt reading with our own parser (SW-30)
+pypdf>=5.0            # text from PDF bills
+pillow>=10.1          # image handling for photo receipts
+pytesseract>=0.3.10   # talks to Tesseract OCR (optional, for photos)

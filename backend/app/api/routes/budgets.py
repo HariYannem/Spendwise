@@ -9,10 +9,13 @@ from app.core.dependencies import CurrentUser, DbSession, MonthParam
 from app.models.budget import Budget
 from app.models.enums import TransactionType
 from app.schemas.budget import (
+    ApplyBudgetSuggestions,
+    ApplyBudgetSuggestionsResponse,
     BudgetCopyResponse,
     BudgetCreate,
     BudgetListResponse,
     BudgetRead,
+    BudgetSuggestions,
     BudgetUpdate,
 )
 from app.services.budget_service import (
@@ -22,6 +25,7 @@ from app.services.budget_service import (
     expense_spending_by_category,
     list_budgets_with_status,
 )
+from app.services.budget_suggestions import apply_suggestions, suggest_budgets
 from app.services.category_service import get_accessible_category
 from app.utils.dates import format_month, parse_month
 from app.utils.money import ZERO
@@ -90,6 +94,32 @@ def create_budget(payload: BudgetCreate, current_user: CurrentUser, db: DbSessio
 def copy_previous_month(month: MonthParam, current_user: CurrentUser, db: DbSession) -> BudgetCopyResponse:
     created = copy_budgets_from_previous_month(db, current_user.id, month)
     return BudgetCopyResponse(month=format_month(month), created=created)
+
+
+@router.get("/suggestions", response_model=BudgetSuggestions)
+def budget_suggestions(month: MonthParam, current_user: CurrentUser, db: DbSession) -> BudgetSuggestions:
+    """SW-24: suggested budgets from the last 3 months of spending. Nothing is saved."""
+    return suggest_budgets(db, current_user.id, month)
+
+
+@router.post("/apply-suggestions", response_model=ApplyBudgetSuggestionsResponse)
+def apply_budget_suggestions(
+    payload: ApplyBudgetSuggestions, current_user: CurrentUser, db: DbSession
+) -> ApplyBudgetSuggestionsResponse:
+    """SW-24: create or update the chosen budgets for the month in one step (all or nothing)."""
+    items = {}
+    for item in payload.items:
+        if item.category_id in items:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "Each category can only appear once")
+        category = get_accessible_category(db, current_user.id, item.category_id)
+        if category is None:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "Category not found")
+        if category.transaction_type != TransactionType.EXPENSE.value:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, f"'{category.name}' is not an expense category")
+        items[category.id] = item.amount
+    month_start = parse_month(payload.month)
+    created, updated = apply_suggestions(db, current_user.id, month_start, items)
+    return ApplyBudgetSuggestionsResponse(month=format_month(month_start), created=created, updated=updated)
 
 
 @router.get("/{budget_id}", response_model=BudgetRead)

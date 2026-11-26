@@ -17,11 +17,12 @@ from app.schemas.common import NonNegativeMoney
 class AIStatus(BaseModel):
     # SpendWise's own models (categories, quick add, insights, assistant) - always available.
     enabled: bool
-    # Receipt scanning needs an optional LLM provider (AI_PROVIDER=ollama or anthropic).
+    # Receipt scanning: PDFs always; photos need Tesseract OCR (or an optional LLM provider).
     receipt_scanning: bool
+    receipt_photos: bool = False
     provider: Literal["ollama", "anthropic", "off"]
     model: str | None
-    message: str | None = None  # why receipt scanning is unavailable, if it is
+    message: str | None = None  # why photo scanning is unavailable, if it is
 
 
 # --- SW-22 natural-language entry -----------------------------------------------------
@@ -151,5 +152,6 @@ class ReceiptScan(BaseModel):
     amount: Decimal | None  # serialized as a 2-decimal string
     currency: str | None
     category: CategoryRead | None
+    payment_method: PaymentMethod | None = None
     message: str | None = None
     transaction_type: TransactionType = TransactionType.EXPENSE

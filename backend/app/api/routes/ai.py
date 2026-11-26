@@ -28,6 +28,7 @@ from app.services.ai.client import AIRequestError, AIUnavailableError, provider_
 from app.services.ai.insights import generate_insights
 from app.services.ai.parse_entry import parse_transaction
 from app.services.ai.receipts import MAX_BYTES, InvalidReceiptError, scan_receipt
+from app.services.ml.receipt_reader import ocr_available
 
 router = APIRouter(prefix="/ai", tags=["ai"])
 
@@ -47,11 +48,15 @@ def _run(fn: Callable[[], T]) -> T:
 @router.get("/status", response_model=AIStatus)
 def ai_status(current_user: CurrentUser) -> AIStatus:
     name, st = provider_status()
-    message = st.message
-    if name == "off":
-        message = "Receipt scanning needs a vision model. Set AI_PROVIDER=ollama (free, local) in backend/.env to turn it on."
+    if name == "off":  # SpendWise's own receipt reader
+        photos = ocr_available()
+        return AIStatus(
+            enabled=True, receipt_scanning=True, receipt_photos=photos, provider="off", model=None,
+            message=None if photos else "Photos need Tesseract OCR (free). Install it with: winget install UB-Mannheim.TesseractOCR. PDF bills work already.",
+        )
     return AIStatus(
-        enabled=True, receipt_scanning=st.ready, provider=name, model=st.model, message=None if st.ready else message  # type: ignore[arg-type]
+        enabled=True, receipt_scanning=st.ready, receipt_photos=st.ready, provider=name,  # type: ignore[arg-type]
+        model=st.model, message=None if st.ready else st.message,
     )
 
 

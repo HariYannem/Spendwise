@@ -1,10 +1,16 @@
-"""SW-16: read a receipt image (or a PDF, where the provider supports it) and pre-fill a new expense.
+"""SW-16 / SW-30: read a bill or receipt and pre-fill a new expense.
+
+By default SpendWise's own reader is used (app/services/ml/receipt_reader.py):
+PDF text or Tesseract OCR, then our own parser and category model. If an LLM
+provider is configured (AI_PROVIDER=ollama/anthropic), that is used instead.
 
 Nothing is saved: the extracted fields go back to the form for the user to check.
 The receipt file itself is not stored.
 """
 
 from __future__ import annotations
+
+from datetime import date
 
 from sqlalchemy.orm import Session
 
@@ -13,8 +19,17 @@ from app.models.user import User
 from app.schemas.ai import ReceiptScan
 from app.schemas.category import CategoryRead
 from app.services.ai.categories import category_choices, enum_of, pick
-from app.services.ai.client import Image, require_provider
+from app.services.ai.categorize import suggest_category
+from app.services.ai import client as ai_client
+from app.services.ai.client import AIUnavailableError, Image
 from app.services.ai.validation import parse_amount, parse_date
+from app.services.ml.category_model import predict_category
+from app.services.ml.receipt_reader import (
+    OCRUnavailableError,
+    parse_receipt_text,
+    text_from_image,
+    text_from_pdf,
+)
 
 MAX_BYTES = 5 * 1024 * 1024
 UNREADABLE = "Couldn't read this receipt. Try a clearer photo, or enter the details yourself."
@@ -50,14 +65,64 @@ def detect_media_type(data: bytes) -> str:
     raise InvalidReceiptError("Upload a JPEG, PNG, WebP or GIF image, or a PDF.")
 
 
-def scan_receipt(db: Session, user: User, data: bytes) -> ReceiptScan:
+def _currency_note(currency: str | None, user: User) -> str | None:
+    if currency and currency != user.preferred_currency:
+        return (
+            f"This receipt looks like it's in {currency}, but your currency is {user.preferred_currency}. "
+            "Check the amount before saving."
+        )
+    return None
+
+
+def _scan_with_own_reader(db: Session, user: User, data: bytes, media_type: str, today: date) -> ReceiptScan:
+    try:
+        if media_type == "application/pdf":
+            text, _ = text_from_pdf(data)
+        else:
+            text = text_from_image(data)
+    except OCRUnavailableError as exc:
+        raise AIUnavailableError(str(exc)) from exc
+    except Exception as exc:  # unreadable or corrupt file
+        raise InvalidReceiptError("Couldn't open this file. Upload a clear photo or the original PDF.") from exc
+
+    fields = parse_receipt_text(text, today)
+    if fields.total is None and fields.merchant is None:
+        return ReceiptScan(readable=False, merchant=None, transaction_date=None, amount=None, currency=None,
+                           category=None, message=UNREADABLE)
+
+    category, _, _ = suggest_category(
+        db, user.id, description=fields.merchant or "", transaction_type=TransactionType.EXPENSE.value,
+        payment_method=fields.payment_method.value if fields.payment_method else None,
+    )
+    if category is None and fields.item_text:
+        prediction = predict_category(db, user.id, fields.item_text, TransactionType.EXPENSE.value)
+        category = prediction.category if prediction else None
+
+    notes = [n for n in [*fields.warnings, _currency_note(fields.currency, user)] if n]
+    if category is None:
+        notes.append("Couldn't tell the category. Please choose one.")
+    return ReceiptScan(
+        readable=True,
+        merchant=fields.merchant,
+        transaction_date=fields.transaction_date,
+        amount=fields.total,
+        currency=fields.currency,
+        category=CategoryRead.model_validate(category) if category else None,
+        payment_method=fields.payment_method,
+        message=" ".join(notes) or None,
+    )
+
+
+def scan_receipt(db: Session, user: User, data: bytes, today: date | None = None) -> ReceiptScan:
     if not data:
         raise InvalidReceiptError("The file is empty.")
     if len(data) > MAX_BYTES:
         raise InvalidReceiptError("The file is too large. The limit is 5 MB.")
     media_type = detect_media_type(data)
 
-    provider = require_provider()
+    provider = ai_client.get_provider()
+    if provider is None:
+        return _scan_with_own_reader(db, user, data, media_type, today or date.today())
     if media_type == "application/pdf" and not provider.supports_pdf:
         raise InvalidReceiptError("The local AI model can't read PDFs. Upload a photo or screenshot of the receipt.")
 
@@ -94,12 +159,7 @@ def scan_receipt(db: Session, user: User, data: bytes) -> ReceiptScan:
     merchant = str(result.get("merchant") or "").strip()[:255] or None
     currency = str(result.get("currency") or "").strip().upper()[:3] or None
     category = pick(choices, result.get("category"))
-    message = None
-    if currency and currency != user.preferred_currency:
-        message = (
-            f"This receipt looks like it's in {currency}, but your currency is {user.preferred_currency}. "
-            "Check the amount before saving."
-        )
+    message = _currency_note(currency, user)
     return ReceiptScan(
         readable=True,
         merchant=merchant,

@@ -1,4 +1,4 @@
-"""Phase 2 features: categories, insights and assistant (SpendWise's own models) and receipts (LLM faked)."""
+"""Phase 2 features: categories, insights and assistant (SpendWise's own models) and the optional LLM receipt path (faked)."""
 
 from datetime import date
 from decimal import Decimal
@@ -18,17 +18,22 @@ def _ask(client, headers, question: str) -> dict:
 # --- status --------------------------------------------------------------------------
 
 
-def test_status_own_models_always_on_receipts_off_by_default(client, auth_headers):
+def test_status_own_models_and_own_receipt_reader_by_default(client, auth_headers, monkeypatch):
+    from app.api.routes import ai as ai_routes
+
     body = client.get("/api/ai/status", headers=auth_headers).json()
     assert body["enabled"] is True
-    assert body["receipt_scanning"] is False
+    assert body["receipt_scanning"] is True  # PDFs always work with our own reader
     assert body["provider"] == "off"
-    assert "AI_PROVIDER=ollama" in body["message"]
+    monkeypatch.setattr(ai_routes, "ocr_available", lambda: False)
+    body = client.get("/api/ai/status", headers=auth_headers).json()
+    assert body["receipt_photos"] is False and "Tesseract" in body["message"]
 
 
 def test_status_with_a_receipt_provider(client, auth_headers, fake_ai):
     body = client.get("/api/ai/status", headers=auth_headers).json()
-    assert body == {"enabled": True, "receipt_scanning": True, "provider": "ollama", "model": "fake-model", "message": None}
+    assert body == {"enabled": True, "receipt_scanning": True, "receipt_photos": True, "provider": "ollama",
+                    "model": "fake-model", "message": None}
 
 
 def test_ai_endpoints_require_login(client):
@@ -195,11 +200,6 @@ def test_assistant_last_message_must_be_from_user(client, auth_headers):
 # --- SW-16 receipts (optional LLM provider, faked) -----------------------------------
 
 
-def test_receipts_unavailable_without_a_provider(client, auth_headers):
-    files = {"file": ("r.png", PNG, "image/png")}
-    assert client.post("/api/ai/receipt", files=files, headers=auth_headers).status_code == 503
-
-
 def test_receipt_rejects_unsupported_and_large_files(client, auth_headers, fake_ai):
     assert client.post("/api/ai/receipt", files={"file": ("x.txt", b"hello", "text/plain")}, headers=auth_headers).status_code == 400
     big = PNG + b"0" * (5 * 1024 * 1024)
@@ -237,3 +237,26 @@ def test_receipt_warns_about_a_different_currency(client, auth_headers, fake_ai)
     body = client.post("/api/ai/receipt", files={"file": ("r.png", PNG, "image/png")}, headers=auth_headers).json()
     assert body["currency"] == "USD" and "USD" in body["message"]
     assert ai_client.get_provider() is fake_ai
+
+
+# --- SW-33 / SW-34: dishes and generic words -------------------------------------------
+
+import pytest  # noqa: E402
+
+
+@pytest.mark.parametrize(
+    "description",
+    ["Ate Pasta with 300 rupees yesterday", "chole bhature", "paneer butter masala", "idli sambar", "vada pav",
+     "hakka noodles", "gobi manchurian", "sushi", "lasagna", "tacos", "chicken wings", "gulab jamun", "rasmalai",
+     "kulfi", "masala chai", "cold coffee", "momos", "pav bhaji", "pani puri", "biryani", "Third Wave Coffee"],
+)
+def test_dishes_from_many_cuisines_are_food(client, auth_headers, description):
+    assert _suggest(client, auth_headers, description)["category"]["name"] == "Food & Dining"
+
+
+def test_generic_and_date_words_do_not_decide(client, auth_headers, categories, create_tx):
+    create_tx(auth_headers, categories["Travel"]["id"], description="Flight tickets")
+    # "tickets" is in the user's Travel history, but it's generic; "movie" decides.
+    assert _suggest(client, auth_headers, "movie tickets")["category"]["name"] == "Entertainment"
+    # Date words and fragments alone never produce a guess.
+    assert _suggest(client, auth_headers, "random stuff yesterday")["category"] is None

@@ -50,3 +50,45 @@ class BudgetListResponse(BaseModel):
 class BudgetCopyResponse(BaseModel):
     month: str
     created: int
+
+
+# --- SW-24 budget suggestions -------------------------------------------------------
+
+
+class BudgetSuggestionMonth(BaseModel):
+    month: str
+    amount: Decimal
+
+
+class BudgetSuggestion(BaseModel):
+    category: CategoryRead
+    suggested: Decimal
+    average: Decimal  # average monthly spend over the months used
+    last_month: Decimal
+    monthly: list[BudgetSuggestionMonth]
+    current_budget: Decimal | None
+
+
+class BudgetSuggestions(BaseModel):
+    month: str
+    available: bool
+    reason: str | None = None
+    months_used: list[str] = Field(default_factory=list)
+    suggestions: list[BudgetSuggestion] = Field(default_factory=list)
+    total_suggested: Decimal = Decimal("0.00")
+
+
+class BudgetSuggestionItem(BaseModel):
+    category_id: uuid.UUID
+    amount: Money
+
+
+class ApplyBudgetSuggestions(BaseModel):
+    month: MonthStr = Field(description="YYYY-MM")
+    items: list[BudgetSuggestionItem] = Field(min_length=1, max_length=100)
+
+
+class ApplyBudgetSuggestionsResponse(BaseModel):
+    month: str
+    created: int
+    updated: int

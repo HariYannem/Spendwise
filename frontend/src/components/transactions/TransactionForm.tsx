@@ -39,9 +39,11 @@ const schema = z.object({
 type FormValues = z.infer<typeof schema>;
 
 const RECEIPT_IMAGE_TYPES = "image/jpeg,image/png,image/webp,image/gif";
-// Local models (Ollama) read images only; the Claude API can also read PDFs.
-const RECEIPT_TYPES = `${RECEIPT_IMAGE_TYPES},application/pdf`;
+const RECEIPT_PDF = "application/pdf";
 const AMOUNT_RE = /^\d{1,10}(\.\d{1,2})?$/;
+// A description worth reading for details: a number, a payment method or a date word.
+const DETAILS_RE =
+  /\d|\b(upi|g ?pay|google pay|phone ?pe|bhim|paytm|cash|card|cc|net ?banking|neft|imps|rtgs|wallet|amazon pay|cheque|yesterday|today|ago|last (mon|tues|wednes|thurs|fri|satur|sun)day)\b/i;
 
 const FIELD_LABELS: Record<string, string> = { amount: "amount", date: "date", category: "category" };
 
@@ -128,6 +130,92 @@ export function TransactionForm({ categories, initial, prefill, onSubmit, onCanc
       ? suggestion.category
       : null;
 
+  // ---- SW-22: read details typed into the description -------------------------------------
+  // "300/- auto from home to office via gpay" -> Amount 300, Payment method UPI, description
+  // "Auto from Home to Office". Runs whenever the description mentions an amount, a payment
+  // method or a date. Fills boxes that are empty or still hold a value SpendWise filled in
+  // earlier (so changing "500" to "300" in the description updates the amount); never
+  // overwrites a value the user typed. Undo restores what was typed.
+  type Filled = "amount" | "payment_method" | "transaction_date";
+  const [readNote, setReadNote] = useState<{ original: string; filled: Filled[] } | null>(null);
+  const [mismatch, setMismatch] = useState<string | null>(null);
+  const undone = useRef(new Set<string>()); // descriptions the user chose to keep as typed
+  const autoFilled = useRef<Partial<Record<Filled, string>>>({}); // values SpendWise put in each box
+
+  useEffect(() => {
+    if (!isNew || prefill || !DETAILS_RE.test(debouncedDescription) || undone.current.has(debouncedDescription)) return;
+    let cancelled = false;
+    aiApi
+      .parse(debouncedDescription)
+      .then((parsed) => {
+        if (cancelled || getValues("description").trim() !== debouncedDescription) return;
+        const opts = { shouldValidate: true, shouldDirty: true };
+        const filled: Filled[] = [];
+        // A box is ours to (re)fill if it's empty/default or still holds what we put there.
+        const ours = (field: Filled, current: string, empty: string) =>
+          current.trim() === empty || current === autoFilled.current[field];
+        const fill = (field: Filled, value: string) => {
+          if (getValues(field) !== value) {
+            setValue(field, value, opts);
+            filled.push(field);
+          }
+          autoFilled.current[field] = value;
+        };
+
+        if (parsed.amount && ours("amount", getValues("amount"), "")) {
+          fill("amount", parsed.amount);
+          if (parsed.transaction_type !== getValues("transaction_type")) setValue("transaction_type", parsed.transaction_type, opts);
+        }
+        if (parsed.payment_method && ours("payment_method", getValues("payment_method"), "")) {
+          fill("payment_method", parsed.payment_method);
+        }
+        if (parsed.transaction_date && parsed.transaction_date !== todayISO() &&
+            ours("transaction_date", getValues("transaction_date"), todayISO())) {
+          fill("transaction_date", parsed.transaction_date);
+        }
+
+        // Tidy the description only when the form now agrees with every detail found in it.
+        const agrees =
+          (!parsed.amount || getValues("amount").trim() === parsed.amount) &&
+          (!parsed.payment_method || getValues("payment_method") === parsed.payment_method);
+        setMismatch(
+          parsed.amount && !agrees && getValues("amount").trim() !== parsed.amount
+            ? `Your description says ${parsed.amount}, but Amount is ${getValues("amount").trim()}. Check which is right.`
+            : null,
+        );
+        if (filled.length === 0) return;
+        if (agrees && parsed.description && parsed.description !== debouncedDescription) {
+          setValue("description", parsed.description, opts);
+        }
+        setReadNote((prev) => ({
+          original: prev?.original ?? debouncedDescription,
+          filled: [...new Set([...(prev?.filled ?? []), ...filled])],
+        }));
+      })
+      .catch(() => {
+        /* optional helper: leave the form as typed */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [debouncedDescription, isNew, prefill, getValues, setValue]);
+
+  const undoRead = () => {
+    if (!readNote) return;
+    undone.current.add(readNote.original);
+    const opts = { shouldValidate: true, shouldDirty: true };
+    setValue("description", readNote.original, opts);
+    if (readNote.filled.includes("amount")) setValue("amount", "", opts);
+    if (readNote.filled.includes("payment_method")) setValue("payment_method", "", opts);
+    if (readNote.filled.includes("transaction_date")) setValue("transaction_date", todayISO(), opts);
+    autoFilled.current = {};
+    setReadNote(null);
+    setMismatch(null);
+  };
+  const filledLabels = (readNote?.filled ?? []).map(
+    (f) => ({ amount: "amount", payment_method: "payment method", transaction_date: "date" })[f],
+  );
+
   // ---- SW-16: receipt scanning --------------------------------------------------------
   const fileInput = useRef<HTMLInputElement>(null);
   const [scanning, setScanning] = useState(false);
@@ -142,20 +230,21 @@ export function TransactionForm({ categories, initial, prefill, onSubmit, onCanc
     setScanning(true);
     try {
       const scan = await aiApi.scanReceipt(file);
-      if (!scan.readable || !scan.amount) {
+      if (!scan.readable) {
         setError(scan.message ?? "Couldn't read this receipt. Enter the details yourself.");
         return;
       }
       const opts = { shouldValidate: true, shouldDirty: true };
       setValue("transaction_type", "expense", opts);
-      setValue("amount", scan.amount, opts);
+      if (scan.amount) setValue("amount", scan.amount, opts);
+      if (scan.payment_method) setValue("payment_method", scan.payment_method, opts);
       if (scan.merchant) setValue("description", scan.merchant, opts);
       if (scan.transaction_date) setValue("transaction_date", scan.transaction_date, opts);
       const scannedCategory = scan.category;
       if (scannedCategory && categories.some((c) => c.id === scannedCategory.id)) {
         setValue("category_id", scannedCategory.id, opts);
       }
-      setScanNote(scan.message ?? "Filled in from your receipt. Check the details, then save.");
+      setScanNote(`Filled in from your receipt. Check the details, then save.${scan.message ? ` ${scan.message}` : ""}`);
     } catch (err) {
       setError(getErrorMessage(err, "Couldn't scan the receipt."));
     } finally {
@@ -196,16 +285,25 @@ export function TransactionForm({ categories, initial, prefill, onSubmit, onCanc
         </p>
       )}
 
-      {isNew && !prefill && ai?.receipt_scanning && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed border-brand-600/40 bg-brand-50 px-3 py-2">
-          <p className="text-sm text-slate-700">
-            Have a receipt? Upload a {ai.provider === "ollama" ? "photo or screenshot" : "photo or PDF"} to fill this in.
-          </p>
-          <input ref={fileInput} type="file" accept={ai.provider === "ollama" ? RECEIPT_IMAGE_TYPES : RECEIPT_TYPES} className="sr-only" onChange={handleReceipt} aria-label="Receipt file" />
-          <button type="button" className="btn-secondary" onClick={() => fileInput.current?.click()} disabled={scanning}>
-            <Icon name="camera" className="h-4 w-4" />
-            {scanning ? "Reading receipt..." : "Scan receipt"}
-          </button>
+      {/* SW-35: hidden until photos can be read (Tesseract installed, SW-31); it then
+          reappears by itself. PDF reading stays available in the backend. */}
+      {isNew && !prefill && ai?.receipt_scanning && ai.receipt_photos && (
+        <div className="rounded-lg border border-dashed border-brand-600/40 bg-brand-50 px-3 py-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm text-slate-700">Have a bill or receipt? Upload a photo or PDF to fill this in.</p>
+            <input
+              ref={fileInput}
+              type="file"
+              accept={`${RECEIPT_IMAGE_TYPES},${RECEIPT_PDF}`}
+              className="sr-only"
+              onChange={handleReceipt}
+              aria-label="Receipt file"
+            />
+            <button type="button" className="btn-secondary" onClick={() => fileInput.current?.click()} disabled={scanning}>
+              <Icon name="camera" className="h-4 w-4" />
+              {scanning ? "Reading receipt..." : "Scan receipt"}
+            </button>
+          </div>
         </div>
       )}
       {scanNote && (
@@ -246,6 +344,21 @@ export function TransactionForm({ categories, initial, prefill, onSubmit, onCanc
         <label htmlFor="description" className="label">Description</label>
         <input id="description" placeholder="e.g. Grocery shopping" className={`input ${errors.description ? "input-error" : ""}`} {...register("description")} />
         {errors.description && <p className="field-error">{errors.description.message}</p>}
+        {readNote && (
+          <p className="mt-2 flex flex-wrap items-center gap-x-2 text-sm text-slate-600" aria-live="polite">
+            <Icon name="sparkles" className="h-4 w-4 text-brand-700" />
+            Filled in the {filledLabels.join(" and ")} from your description.
+            <button type="button" className="font-medium text-brand-700 hover:underline" onClick={undoRead}>
+              Undo
+            </button>
+          </p>
+        )}
+        {mismatch && (
+          <p className="mt-1 flex items-start gap-2 text-sm text-[#8a5a00]" role="status">
+            <Icon name="alert" className="mt-0.5 h-4 w-4 shrink-0" />
+            {mismatch}
+          </p>
+        )}
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

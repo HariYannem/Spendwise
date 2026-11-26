@@ -59,6 +59,7 @@ def test_parse_validates_input(client, auth_headers):
         ("electricity bill 1,850.50", "1850.50", None, None, "Electricity Bill"),
         ("movie 3 days ago 500 gpay", "500.00", date(2026, 11, 16), "upi", "Movie"),
         ("phone 2k emi", "2000.00", None, None, "Phone Emi"),
+        ("300/- auto from home to office", "300.00", None, None, "Auto from Home to Office"),
         ("christmas gifts 3000 on 25 dec", "3000.00", date(2025, 12, 25), None, "Christmas Gifts"),
         ("coffee", None, None, None, "Coffee"),
     ],

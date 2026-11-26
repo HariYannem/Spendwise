@@ -12,6 +12,7 @@ interface CategoryTableProps {
 export function CategoryTable({ items, format, emptyText }: CategoryTableProps) {
   if (items.length === 0) return <p className="py-6 text-center text-sm text-slate-500">{emptyText}</p>;
   return (
+    <div className="overflow-x-auto">
     <table className="w-full text-sm">
       <thead className="text-left text-xs text-slate-500 uppercase">
         <tr>
@@ -43,5 +44,6 @@ export function CategoryTable({ items, format, emptyText }: CategoryTableProps) 
         ))}
       </tbody>
     </table>
+    </div>
   );
 }

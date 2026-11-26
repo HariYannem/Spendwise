@@ -46,19 +46,22 @@ INCOME_RE = re.compile(
     re.I,
 )
 
+_VIA = r"(?:\b(?:via|using|by|on|through|with|paid)\s+)?\b"
 PAYMENT_PATTERNS: list[tuple[re.Pattern[str], PaymentMethod]] = [
-    (re.compile(r"\b(?:via|using|by|on|through|with)?\s*(?:upi|gpay|google pay|phone ?pe|bhim|paytm upi)\b", re.I), PaymentMethod.UPI),
-    (re.compile(r"\b(?:via|using|by|on|through|with)?\s*(?:credit card|cc)\b", re.I), PaymentMethod.CREDIT_CARD),
-    (re.compile(r"\b(?:via|using|by|on|through|with)?\s*(?:debit card|card)\b", re.I), PaymentMethod.DEBIT_CARD),
-    (re.compile(r"\b(?:via|using|by|on|through|with|in)?\s*cash\b", re.I), PaymentMethod.CASH),
-    (re.compile(r"\b(?:via|using|by|on|through|with)?\s*(?:net ?banking)\b", re.I), PaymentMethod.NET_BANKING),
-    (re.compile(r"\b(?:via|using|by|on|through|with)?\s*(?:neft|imps|rtgs|bank transfer)\b", re.I), PaymentMethod.BANK_TRANSFER),
-    (re.compile(r"\b(?:via|using|by|on|through|with)?\s*(?:wallet|paytm wallet|amazon pay)\b", re.I), PaymentMethod.WALLET),
-    (re.compile(r"\b(?:via|using|by|on|through|with)?\s*che(?:que|ck)\b", re.I), PaymentMethod.CHEQUE),
+    # Wallet first, so "paytm wallet" isn't read as Paytm UPI.
+    (re.compile(rf"{_VIA}(?:paytm wallet|amazon pay|mobikwik|wallet)\b", re.I), PaymentMethod.WALLET),
+    (re.compile(rf"{_VIA}(?:upi|g ?pay|google pay|phone ?pe|bhim|paytm(?: upi)?|cred upi)\b", re.I), PaymentMethod.UPI),
+    (re.compile(rf"{_VIA}(?:credit card|cc)\b", re.I), PaymentMethod.CREDIT_CARD),
+    (re.compile(rf"{_VIA}(?:debit card|card)\b", re.I), PaymentMethod.DEBIT_CARD),
+    (re.compile(r"(?:\b(?:via|using|by|on|through|with|in|paid)\s+)?\bcash\b", re.I), PaymentMethod.CASH),
+    (re.compile(rf"{_VIA}(?:net ?banking|internet banking)\b", re.I), PaymentMethod.NET_BANKING),
+    (re.compile(rf"{_VIA}(?:neft|imps|rtgs|bank transfer)\b", re.I), PaymentMethod.BANK_TRANSFER),
+    (re.compile(rf"{_VIA}che(?:que|ck)\b", re.I), PaymentMethod.CHEQUE),
 ]
 
 FILLER_RE = re.compile(
-    r"\b(?:i|paid|pay|spent|spend|bought|got|for|of|rs|inr|rupees?|amount|received|credited|was|the)\b|₹|/-", re.I
+    r"\b(?:i|paid|pay|payment|spent|spend|bought|got|for|of|rs|inr|rupees?|amount|received|credited|was|the)\b|₹|/-",
+    re.I,
 )
 SMALL_WORDS = {"at", "for", "from", "to", "and", "of", "in", "on", "with", "a", "an", "the"}
 

@@ -243,11 +243,13 @@ export interface MonthlyReport {
 export interface AIStatus {
   /** SpendWise's own models (categories, quick add, insights, assistant) - always on. */
   enabled: boolean;
-  /** Receipt scanning needs an optional LLM provider (Ollama or Claude). */
+  /** Bills and receipts can be read (PDFs always, with SpendWise's own reader). */
   receipt_scanning: boolean;
+  /** Photos can be read too (needs Tesseract OCR on the server, or an LLM provider). */
+  receipt_photos: boolean;
   provider: "ollama" | "anthropic" | "off";
   model: string | null;
-  /** Why receipt scanning is unavailable, if it is. */
+  /** Why photo scanning is unavailable, if it is. */
   message: string | null;
 }
 
@@ -340,6 +342,27 @@ export interface ReceiptScan {
   amount: Money | null;
   currency: string | null;
   category: Category | null;
+  payment_method: PaymentMethod | null;
   message: string | null;
   transaction_type: TransactionType;
+}
+
+// ---- SW-24 budget suggestions -----------------------------------------------------
+
+export interface BudgetSuggestion {
+  category: Category;
+  suggested: Money;
+  average: Money;
+  last_month: Money;
+  monthly: { month: string; amount: Money }[];
+  current_budget: Money | null;
+}
+
+export interface BudgetSuggestions {
+  month: string;
+  available: boolean;
+  reason: string | null;
+  months_used: string[];
+  suggestions: BudgetSuggestion[];
+  total_suggested: Money;
 }

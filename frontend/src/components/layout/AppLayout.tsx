@@ -10,6 +10,7 @@ const NAV: { to: string; label: string; icon: IconName }[] = [
   { to: "/goals", label: "Savings Goals", icon: "target" },
   { to: "/reports", label: "Reports", icon: "chart" },
   { to: "/assistant", label: "Assistant", icon: "chat" },
+  { to: "/guide", label: "User guide", icon: "book" },
   { to: "/settings", label: "Settings", icon: "settings" },
 ];
 

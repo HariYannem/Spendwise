@@ -1,5 +1,5 @@
 import { apiClient } from "./client";
-import type { Budget, BudgetListResponse } from "../types";
+import type { Budget, BudgetListResponse, BudgetSuggestions } from "../types";
 
 export interface BudgetCreatePayload {
   category_id: string;
@@ -28,6 +28,20 @@ export const budgetsApi = {
     const { data } = await apiClient.post<{ month: string; created: number }>("/budgets/copy-previous", null, {
       params: { month },
     });
+    return data;
+  },
+  async suggestions(month: string): Promise<BudgetSuggestions> {
+    const { data } = await apiClient.get<BudgetSuggestions>("/budgets/suggestions", { params: { month } });
+    return data;
+  },
+  async applySuggestions(
+    month: string,
+    items: { category_id: string; amount: string }[],
+  ): Promise<{ month: string; created: number; updated: number }> {
+    const { data } = await apiClient.post<{ month: string; created: number; updated: number }>(
+      "/budgets/apply-suggestions",
+      { month, items },
+    );
     return data;
   },
 };

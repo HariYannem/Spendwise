@@ -9,7 +9,8 @@ WORD_RE = re.compile(r"[a-z]+")
 # Words that carry no meaning for classification.
 STOPWORDS = frozenset(
     """a an and are at be by for from i in is it me my of on or the to was with via using paid pay spent spend
-    bought got rs inr rupees rupee amount""".split()
+    bought got rs inr rupees rupee amount
+    today yesterday tonight tomorrow morning evening night afternoon ago day days week weeks month last this""".split()
 )
 
 
