@@ -348,10 +348,19 @@ export interface ChatResponse {
 }
 
 export interface ProposedAction {
-  kind: "add_transaction" | "set_budget" | "goal_deposit" | "create_goal";
+  kind: "add_transaction" | "set_budget" | "goal_deposit" | "create_goal" | "edit_transaction" | "delete_transaction";
   title: string;
   details: string[];
-  method: "POST" | "PATCH";
+  method: "POST" | "PATCH" | "DELETE";
+  path: string;
+  body: Record<string, unknown>;
+  idempotency_key?: string | null;
+  /** How to reverse the change after Confirm. "{id}" in the path is the id the save returned. */
+  undo?: UndoStep | null;
+}
+
+export interface UndoStep {
+  method: "POST" | "PATCH" | "DELETE";
   path: string;
   body: Record<string, unknown>;
   idempotency_key?: string | null;

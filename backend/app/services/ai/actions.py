@@ -33,7 +33,7 @@ from app.models.enums import PaymentMethod, TransactionType
 from app.models.savings_goal import SavingsGoal
 from app.models.transaction import Transaction
 from app.models.user import User
-from app.schemas.ai import ProposedAction
+from app.schemas.ai import ProposedAction, UndoStep
 from app.services.ai.chat import ToolInputError
 from app.services.category_service import accessible_categories_filter
 from app.services.goal_service import goal_to_read
@@ -157,6 +157,7 @@ def propose_transaction(db: Session, user: User, args: dict[str, Any], today: da
         body=body,
         # A caller may pass a fixed key (statement import: same row -> same key -> never saved twice).
         idempotency_key=str(args.get("idempotency_key") or uuid.uuid4()),
+        undo=UndoStep(method="DELETE", path="/transactions/{id}"),
     )
 
 
@@ -172,11 +173,13 @@ def propose_budget(db: Session, user: User, args: dict[str, Any], today: date) -
             kind="set_budget", title="Change budget",
             details=[label, f"{_fmt(user, existing.amount)} → {_fmt(user, amount)}"],
             method="PATCH", path=f"/budgets/{existing.id}", body={"amount": str(amount)},
+            undo=UndoStep(method="PATCH", path=f"/budgets/{existing.id}", body={"amount": str(money(existing.amount))}),
         )
     return ProposedAction(
         kind="set_budget", title="Set budget", details=[label, _fmt(user, amount)],
         method="POST", path="/budgets",
         body={"category_id": str(category.id), "month": f"{month:%Y-%m}", "amount": str(amount)},
+        undo=UndoStep(method="DELETE", path="/budgets/{id}"),
     )
 
 
@@ -188,6 +191,7 @@ def propose_goal_deposit(db: Session, user: User, args: dict[str, Any], today: d
         kind="goal_deposit", title="Add to savings goal",
         details=[goal.name, f"+{_fmt(user, amount)} → saved {_fmt(user, after)} of {_fmt(user, goal.target_amount)}"],
         method="POST", path=f"/goals/{goal.id}/contribute", body={"amount": str(amount), "action": "deposit"},
+        undo=UndoStep(method="POST", path=f"/goals/{goal.id}/contribute", body={"amount": str(amount), "action": "withdraw"}),
     )
 
 
@@ -212,7 +216,8 @@ def propose_goal(db: Session, user: User, args: dict[str, Any], today: date) -> 
     if when:
         body["target_date"] = when.isoformat()
     return ProposedAction(kind="create_goal", title="New savings goal", details=details,
-                          method="POST", path="/goals", body=body)
+                          method="POST", path="/goals", body=body,
+                          undo=UndoStep(method="DELETE", path="/goals/{id}"))
 
 
 PROPOSERS = {

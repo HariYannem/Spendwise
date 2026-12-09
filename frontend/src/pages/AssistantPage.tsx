@@ -26,6 +26,8 @@ const EXAMPLES = [
   "How do I copy budgets to next month?",
   "Add 450 for Swiggy yesterday on UPI",
   "Set my food budget to 8000",
+  "Change the Swiggy one to 500",
+  "Delete the last transaction",
   "Rs.450.00 debited from A/c XX1234 on 06-12-26 to VPA swiggy@ybl",
 ];
 

@@ -138,17 +138,28 @@ class ToolCallSummary(BaseModel):
     description: str
 
 
+class UndoStep(BaseModel):
+    method: Literal["POST", "PATCH", "DELETE"]
+    path: str
+    body: dict[str, Any] = Field(default_factory=dict)
+    idempotency_key: str | None = None
+
+
 class ProposedAction(BaseModel):
     """A change the assistant prepared but did NOT save. The page shows it as a card; Confirm sends
     ``method`` ``path`` with ``body`` to the normal API (plus Idempotency-Key when given)."""
 
-    kind: Literal["add_transaction", "set_budget", "goal_deposit", "create_goal"]
+    kind: Literal["add_transaction", "set_budget", "goal_deposit", "create_goal",
+                  "edit_transaction", "delete_transaction"]
     title: str
     details: list[str]
-    method: Literal["POST", "PATCH"]
+    method: Literal["POST", "PATCH", "DELETE"]
     path: str
-    body: dict[str, Any]
+    body: dict[str, Any] = Field(default_factory=dict)
     idempotency_key: str | None = None
+    # How to reverse this change after Confirm (the page's Undo button). "{id}" in the path is
+    # replaced with the id the save returned (e.g. the new transaction).
+    undo: UndoStep | None = None
 
 
 class ChatResponse(BaseModel):

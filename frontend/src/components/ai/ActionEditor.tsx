@@ -95,7 +95,10 @@ export function ActionEditor({
     } else if (action.kind === "goal_deposit") {
       detail = `+${format(fixed)}`;
     }
-    onSave({ ...action, body: { ...action.body, amount: fixed }, details: [action.details[0], detail] });
+    // A goal deposit's Undo withdraws the same amount, so it follows the edit.
+    const undo =
+      action.kind === "goal_deposit" && action.undo ? { ...action.undo, body: { ...action.undo.body, amount: fixed } } : action.undo;
+    onSave({ ...action, body: { ...action.body, amount: fixed }, details: [action.details[0], detail], undo });
   };
 
   return (

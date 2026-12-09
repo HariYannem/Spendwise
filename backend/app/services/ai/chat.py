@@ -242,12 +242,18 @@ def chat(db: Session, user: User, messages: list[ChatMessage], today: date | Non
         quick_action,
     )
     from app.services.ai.agent import try_agent
+    from app.services.ai.edit_actions import edit_or_delete
     from app.services.ml.assistant import answer_question
 
     if not messages or messages[-1].role != "user":
         raise ValueError("The last message must be from you.")
     if (sms := _bank_sms_reply(db, user, messages[-1].content, today)) is not None:
         return sms
+    if (fix := edit_or_delete(db, user, messages[-1].content, today)) is not None:
+        if isinstance(fix, str):
+            return ChatResponse(reply=fix, data_used=[])
+        cards, reply = fix
+        return ChatResponse(reply=reply, data_used=[], actions=cards)
     if (deposits := goal_deposits(db, user, messages[-1].content, today)) is not None:
         return ChatResponse(
             reply=f"Here's what I'll add to {len(deposits)} savings goals. Check the amounts, then press Confirm "
