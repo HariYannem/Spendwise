@@ -39,6 +39,12 @@ export interface User {
   email: string;
   preferred_currency: string;
   is_active: boolean;
+  /** Budget alert emails (warning level and over budget). On by default. */
+  email_alerts?: boolean;
+  /** Monthly review email on the 1st. On by default. */
+  monthly_review?: boolean;
+  /** Reminder emails before regular payments are due. On by default. */
+  bill_reminders?: boolean;
   created_at: string;
 }
 
@@ -333,6 +339,58 @@ export interface ChatMessage {
 export interface ChatResponse {
   reply: string;
   data_used: { tool: string; description: string }[];
+  /** User-guide sections a "how do I...?" answer came from. */
+  sources?: GuideSource[];
+  /** "agent" when the LLM agent answered (AI_ASSISTANT_MODE=agent), else SpendWise's built-in assistant. */
+  answered_by?: "agent" | "assistant";
+  /** Changes the assistant prepared; nothing is saved until the user confirms each one. */
+  actions?: ProposedAction[];
+}
+
+export interface ProposedAction {
+  kind: "add_transaction" | "set_budget" | "goal_deposit" | "create_goal";
+  title: string;
+  details: string[];
+  method: "POST" | "PATCH";
+  path: string;
+  body: Record<string, unknown>;
+  idempotency_key?: string | null;
+}
+
+// --- User guide (shared content + RAG answers) ---
+export interface GuideLink {
+  to: string;
+  label: string;
+}
+
+export interface GuideSection {
+  id: string;
+  title: string;
+  link: GuideLink | null;
+  paragraphs: string[];
+  steps: { title: string; items: string[] }[];
+}
+
+export interface GuideContent {
+  title: string;
+  subtitle: string;
+  start: { title: string; text: string; link: GuideLink | null } | null;
+  sections: GuideSection[];
+  faqs: { id: string; section: string; question: string; answer: string }[];
+  closing_tip: string | null;
+}
+
+export interface GuideSource {
+  title: string;
+  section_id: string;
+  link: string;
+}
+
+export interface GuideAnswer {
+  found: boolean;
+  answer: string;
+  sources: GuideSource[];
+  generated_by: "guide" | "ollama" | "anthropic";
 }
 
 export interface ReceiptScan {

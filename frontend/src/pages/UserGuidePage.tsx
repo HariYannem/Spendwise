@@ -1,29 +1,48 @@
-import type { ReactNode } from "react";
-import { Link } from "react-router";
-import { PageHeader } from "../components/common/Feedback";
+import { useEffect, useState, type FormEvent } from "react";
+import { Link, useLocation } from "react-router";
+import { getErrorMessage } from "../api/client";
+import { guideApi } from "../api/guide";
+import { ErrorAlert, PageHeader } from "../components/common/Feedback";
 import { Icon } from "../components/common/Icon";
+import { PageLoader, Spinner } from "../components/common/Spinner";
+import { GuideSources } from "../components/guide/GuideSources";
+import { RichText } from "../components/guide/RichText";
+import { useApi } from "../hooks/useApi";
+import type { GuideAnswer, GuideSection } from "../types";
 
-function GuideSection({
-  id,
-  title,
-  children,
-  link,
-}: {
-  id: string;
-  title: string;
-  children: ReactNode;
-  link?: { to: string; label: string };
-}) {
+const ASK_EXAMPLES = ["How do I copy budgets to next month?", "How do I export my transactions?", "What does Near limit mean?"];
+
+function SectionCard({ section, number }: { section: GuideSection; number: number }) {
   return (
-    <section id={id} className="card scroll-mt-6">
+    <section id={section.id} className="card scroll-mt-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
-          <div className="mt-3 space-y-3 text-sm leading-6 text-slate-600">{children}</div>
+        <div className="min-w-0">
+          <h2 className="text-lg font-semibold text-slate-900">
+            {number}. {section.title}
+          </h2>
+          <div className="mt-3 space-y-3 text-sm leading-6 text-slate-600">
+            {section.paragraphs.map((p, i) => (
+              <p key={i}>
+                <RichText text={p} />
+              </p>
+            ))}
+          </div>
+          {section.steps.map((list) => (
+            <div key={list.title} className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-4">
+              <h3 className="text-sm font-semibold text-slate-900">{list.title}</h3>
+              <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm leading-6 text-slate-600">
+                {list.items.map((item, i) => (
+                  <li key={i}>
+                    <RichText text={item} />
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ))}
         </div>
-        {link && (
-          <Link to={link.to} className="btn-secondary shrink-0">
-            {link.label} <span aria-hidden="true">→</span>
+        {section.link && (
+          <Link to={section.link.to} className="btn-secondary shrink-0">
+            {section.link.label} <span aria-hidden="true">→</span>
           </Link>
         )}
       </div>
@@ -31,139 +50,161 @@ function GuideSection({
   );
 }
 
+/** Ask a question about using SpendWise; answered from this guide (RAG). */
+function AskTheGuide() {
+  const [question, setQuestion] = useState("");
+  const [asking, setAsking] = useState(false);
+  const [answer, setAnswer] = useState<GuideAnswer | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const ask = async (text: string) => {
+    const q = text.trim();
+    if (!q || asking) return;
+    setQuestion(q);
+    setAsking(true);
+    setError(null);
+    try {
+      setAnswer(await guideApi.ask(q));
+    } catch (err) {
+      setError(getErrorMessage(err, "Couldn't search the guide. Try again."));
+    } finally {
+      setAsking(false);
+    }
+  };
+
+  const onSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    void ask(question);
+  };
+
+  return (
+    <section aria-label="Ask about SpendWise" className="card">
+      <div className="flex items-center gap-2">
+        <Icon name="sparkles" className="h-5 w-5 text-brand-700" />
+        <h2 className="text-base font-semibold text-slate-900">Ask how to do something</h2>
+      </div>
+      <p className="mt-1 text-sm text-slate-500">Answers come from this guide, with a link to the right section.</p>
+      <form onSubmit={onSubmit} className="mt-3 flex gap-2">
+        <label htmlFor="guide-question" className="sr-only">Your question</label>
+        <input
+          id="guide-question"
+          className="input flex-1"
+          value={question}
+          maxLength={500}
+          onChange={(e) => setQuestion(e.target.value)}
+          placeholder="e.g. How do I copy budgets to next month?"
+          disabled={asking}
+        />
+        <button type="submit" className="btn-primary" disabled={asking || !question.trim()}>
+          {asking ? <Spinner className="h-4 w-4" /> : "Ask"}
+        </button>
+      </form>
+      {!answer && !asking && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {ASK_EXAMPLES.map((q) => (
+            <button
+              key={q}
+              type="button"
+              className="rounded-full border border-slate-200 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50"
+              onClick={() => void ask(q)}
+            >
+              {q}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="mt-3">
+        <ErrorAlert message={error} />
+      </div>
+      {answer && (
+        <div className="mt-3 rounded-lg bg-slate-50 p-4 text-sm text-slate-800" aria-live="polite">
+          <p className="whitespace-pre-wrap">{answer.answer}</p>
+          <GuideSources sources={answer.sources} />
+        </div>
+      )}
+    </section>
+  );
+}
+
 export function UserGuidePage() {
+  const { data: guide, loading, error, reload } = useApi(() => guideApi.get(), []);
+  const location = useLocation();
+
+  // Jump to the section in the URL (e.g. /guide#budgets) once the content has loaded.
+  useEffect(() => {
+    if (!guide || !location.hash) return;
+    document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [guide, location.hash]);
+
+  if (loading && !guide) return <PageLoader />;
+  if (!guide) return <ErrorAlert message={error ?? "Couldn't load the user guide."} onRetry={reload} />;
+
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="SpendWise user guide"
-        subtitle="A quick guide to recording transactions, planning budgets and understanding your finances."
-      />
+      <PageHeader title={guide.title} subtitle={guide.subtitle} />
 
-      <div className="rounded-xl border border-brand-600/20 bg-brand-50 p-5 sm:p-6">
-        <div className="flex items-start gap-3">
-          <Icon name="sparkles" className="mt-1 h-5 w-5 shrink-0 text-brand-700" />
-          <div>
-            <h2 className="font-semibold text-slate-900">A good place to start</h2>
-            <p className="mt-1 text-sm leading-6 text-slate-600">
-              Add your income and expenses first. SpendWise uses your transactions to build your dashboard,
-              reports, budget progress and spending insights.
-            </p>
-            <Link to="/transactions" className="btn-primary mt-4 inline-flex">
-              Go to transactions
-            </Link>
+      {guide.start && (
+        <div className="rounded-xl border border-brand-600/20 bg-brand-50 p-5 sm:p-6">
+          <div className="flex items-start gap-3">
+            <Icon name="sparkles" className="mt-1 h-5 w-5 shrink-0 text-brand-700" />
+            <div>
+              <h2 className="font-semibold text-slate-900">{guide.start.title}</h2>
+              <p className="mt-1 text-sm leading-6 text-slate-600">
+                <RichText text={guide.start.text} />
+              </p>
+              {guide.start.link && (
+                <Link to={guide.start.link.to} className="btn-primary mt-4 inline-flex">
+                  {guide.start.link.label}
+                </Link>
+              )}
+            </div>
           </div>
         </div>
-      </div>
+      )}
+
+      <AskTheGuide />
 
       <nav aria-label="Guide contents" className="card">
         <h2 className="text-base font-semibold text-slate-900">In this guide</h2>
         <div className="mt-3 flex flex-wrap gap-2">
-          {[
-            ["transactions", "Transactions"],
-            ["dashboard", "Dashboard"],
-            ["budgets", "Budgets"],
-            ["goals", "Savings goals"],
-            ["reports", "Reports"],
-            ["assistant", "Assistant"],
-            ["settings", "Settings"],
-          ].map(([id, label]) => (
-            <a key={id} href={`#${id}`} className="rounded-full border border-slate-200 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50">
-              {label}
+          {guide.sections.map((s) => (
+            <a key={s.id} href={`#${s.id}`} className="rounded-full border border-slate-200 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50">
+              {s.title}
             </a>
           ))}
+          {guide.faqs.length > 0 && (
+            <a href="#faqs" className="rounded-full border border-slate-200 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50">
+              Common questions
+            </a>
+          )}
         </div>
       </nav>
 
-      <GuideSection id="transactions" title="1. Record and manage transactions" link={{ to: "/transactions", label: "Open transactions" }}>
-        <p>
-          Select <strong>Add transaction</strong>, choose income or expense, and enter the amount, description,
-          category, date and (optionally) payment method or notes. Review the details and save. You can edit or
-          delete transactions later from the list.
-        </p>
-        <p>
-          If <strong>Quick add</strong> is available, describe a payment in a sentence, such as “paid 450 for lunch
-          yesterday on UPI.” It can prefill transaction details; check them before saving. Category suggestions
-          are also suggestions, so confirm the category is right.
-        </p>
-        <p>
-          If receipt scanning is enabled, use <strong>Scan receipt</strong> in the add form. Check the extracted
-          amount, date and category before saving. Availability depends on your app setup.
-        </p>
-        <p>
-          Search and filter the transaction list by details such as date, category, payment method or amount to
-          find a specific entry.
-        </p>
-      </GuideSection>
+      {guide.sections.map((s, i) => (
+        <SectionCard key={s.id} section={s} number={i + 1} />
+      ))}
 
-      <GuideSection id="dashboard" title="2. Read your dashboard" link={{ to: "/dashboard", label: "Open dashboard" }}>
-        <p>
-          The dashboard summarizes income, expenses and spending by category, alongside recent activity, budget
-          alerts and savings-goal progress. Use the month picker to view another month.
-        </p>
-        <p>
-          Insights highlight patterns in recorded data. The month-end forecast is an estimate based on spending
-          patterns, not a guarantee of future expenses.
-        </p>
-      </GuideSection>
+      {guide.faqs.length > 0 && (
+        <section id="faqs" className="card scroll-mt-6">
+          <h2 className="text-lg font-semibold text-slate-900">Common questions</h2>
+          <div className="mt-2 divide-y divide-slate-100">
+            {guide.faqs.map((f) => (
+              <details key={f.id} className="py-3">
+                <summary className="cursor-pointer text-sm font-medium text-slate-900">{f.question}</summary>
+                <p className="mt-2 text-sm leading-6 text-slate-600">
+                  <RichText text={f.answer} />
+                </p>
+              </details>
+            ))}
+          </div>
+        </section>
+      )}
 
-      <GuideSection id="budgets" title="3. Set monthly budgets" link={{ to: "/budgets", label: "Open budgets" }}>
-        <p>
-          Create a budget by choosing a month, expense category and limit. SpendWise tracks spending in that
-          category and shows how much is left, including alerts as you approach or exceed the limit.
+      {guide.closing_tip && (
+        <p className="px-1 text-sm text-slate-500">
+          Tip: <RichText text={guide.closing_tip} />
         </p>
-        <p>
-          <strong>Suggest budgets</strong> uses recent spending to propose limits for your review. <strong>Copy last month</strong>
-          brings forward budgets that do not already exist for the selected month. You can edit or delete budgets at any time.
-        </p>
-      </GuideSection>
-
-      <GuideSection id="goals" title="4. Track savings goals" link={{ to: "/goals", label: "Open savings goals" }}>
-        <p>
-          Create a goal with a name and target amount, then use deposit or withdraw to keep its progress up to
-          date. Edit the target or delete the goal from its card.
-        </p>
-        <p>
-          Goal progress reflects what you record in SpendWise; it does not move money between bank accounts.
-        </p>
-      </GuideSection>
-
-      <GuideSection id="reports" title="5. Explore reports and export data" link={{ to: "/reports", label: "Open reports" }}>
-        <p>
-          Choose a month to see income, expenses, net savings, daily spending, category breakdowns, top expenses,
-          budget performance and a six-month trend.
-        </p>
-        <p>
-          Select <strong>Export CSV</strong> to download that month’s transaction data. Reports reflect transactions
-          recorded in SpendWise.
-        </p>
-      </GuideSection>
-
-      <GuideSection id="assistant" title="6. Ask the assistant" link={{ to: "/assistant", label: "Open assistant" }}>
-        <p>
-          Ask questions such as “How much did I spend on food last month?”, “Am I on track with my budgets?” or
-          “Where can I cut down costs?” The assistant can answer using your SpendWise data and show which data it used.
-        </p>
-        <p>
-          The assistant is read-only: it cannot add, edit or delete transactions, budgets or goals. If it is
-          unavailable, you can still manage and review your finances on the other pages.
-        </p>
-      </GuideSection>
-
-      <GuideSection id="settings" title="7. Manage your profile and categories" link={{ to: "/settings", label: "Open settings" }}>
-        <p>
-          Settings lets you update your name, preferred currency, password and categories. Changing preferred
-          currency changes how amounts are displayed; it does not convert amounts already recorded.
-        </p>
-        <p>
-          Choose categories consistently so your budgets and spending breakdowns remain useful. Check the category
-          when adding a transaction, especially when using an automatic suggestion.
-        </p>
-      </GuideSection>
-
-      <p className="px-1 text-sm text-slate-500">
-        Tip: Keep transactions up to date and review automatically filled details. Forecasts and insights are
-        based on what has been recorded, so missing or incorrect entries can affect them.
-      </p>
+      )}
     </div>
   );
 }

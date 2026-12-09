@@ -31,7 +31,9 @@ def _normalise(description: str) -> str:
 
 
 def _from_history(db: Session, user_id: uuid.UUID, description: str, ttype: str) -> Category | None:
-    """Category of the user's most recent transaction with the same description and type."""
+    """Category of the user's most recently saved or edited transaction with the same description
+    and type. Ordered by when it was saved/edited, not by its date, so the user's latest correction
+    wins (an older-dated payment re-categorised today beats a newer-dated one from before)."""
     tx = db.scalar(
         select(Transaction)
         .join(Category, Transaction.category_id == Category.id)
@@ -41,7 +43,7 @@ def _from_history(db: Session, user_id: uuid.UUID, description: str, ttype: str)
             func.lower(func.trim(Transaction.description)) == _normalise(description),
             accessible_categories_filter(user_id),
         )
-        .order_by(Transaction.transaction_date.desc(), Transaction.created_at.desc())
+        .order_by(Transaction.updated_at.desc(), Transaction.created_at.desc())
         .limit(1)
     )
     return tx.category if tx else None

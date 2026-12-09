@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router";
 import { getErrorMessage } from "../api/client";
 import { transactionsApi } from "../api/transactions";
 import { ConfirmDialog } from "../components/common/ConfirmDialog";
@@ -85,11 +86,11 @@ export function TransactionsPage() {
     setPrefill(null);
   };
 
-  const handleSubmit = async (payload: TransactionPayload) => {
+  const handleSubmit = async (payload: TransactionPayload, idempotencyKey?: string) => {
     if (editing) {
       await transactionsApi.update(editing.id, payload);
     } else {
-      await transactionsApi.create(payload);
+      await transactionsApi.create(payload, idempotencyKey);
     }
     closeForm();
     reload();
@@ -121,9 +122,14 @@ export function TransactionsPage() {
         title="Transactions"
         subtitle="Record, search and organise your income and expenses"
         actions={
-          <button type="button" className="btn-primary" onClick={openCreate}>
-            <Icon name="plus" className="h-4 w-4" /> Add transaction
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <Link to="/transactions/import" className="btn-secondary">
+              Import statement
+            </Link>
+            <button type="button" className="btn-primary" onClick={openCreate}>
+              <Icon name="plus" className="h-4 w-4" /> Add transaction
+            </button>
+          </div>
         }
       />
 

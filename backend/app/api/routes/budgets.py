@@ -1,6 +1,6 @@
 import uuid
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
@@ -25,6 +25,7 @@ from app.services.budget_service import (
     expense_spending_by_category,
     list_budgets_with_status,
 )
+from app.services.budget_alerts import check_budget_alert
 from app.services.budget_suggestions import apply_suggestions, suggest_budgets
 from app.services.category_service import get_accessible_category
 from app.utils.dates import format_month, parse_month
@@ -52,7 +53,9 @@ def list_budgets(month: MonthParam, current_user: CurrentUser, db: DbSession) ->
 
 
 @router.post("", response_model=BudgetRead, status_code=status.HTTP_201_CREATED)
-def create_budget(payload: BudgetCreate, current_user: CurrentUser, db: DbSession) -> BudgetRead:
+def create_budget(
+    payload: BudgetCreate, current_user: CurrentUser, db: DbSession, background: BackgroundTasks
+) -> BudgetRead:
     category = get_accessible_category(db, current_user.id, payload.category_id)
     if category is None:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Category not found")
@@ -87,12 +90,19 @@ def create_budget(payload: BudgetCreate, current_user: CurrentUser, db: DbSessio
         db.rollback()
         raise HTTPException(status.HTTP_409_CONFLICT, "A budget for this category and month already exists")
     db.refresh(budget)
+    background.add_task(check_budget_alert, current_user.id, budget.category_id, budget.month)
     return _read_with_spending(db, budget)
 
 
 @router.post("/copy-previous", response_model=BudgetCopyResponse)
-def copy_previous_month(month: MonthParam, current_user: CurrentUser, db: DbSession) -> BudgetCopyResponse:
+def copy_previous_month(
+    month: MonthParam, current_user: CurrentUser, db: DbSession, background: BackgroundTasks
+) -> BudgetCopyResponse:
     created = copy_budgets_from_previous_month(db, current_user.id, month)
+    if created:
+        for category_id in db.scalars(select(Budget.category_id).where(
+                Budget.user_id == current_user.id, Budget.month == month)).all():
+            background.add_task(check_budget_alert, current_user.id, category_id, month)
     return BudgetCopyResponse(month=format_month(month), created=created)
 
 
@@ -104,7 +114,7 @@ def budget_suggestions(month: MonthParam, current_user: CurrentUser, db: DbSessi
 
 @router.post("/apply-suggestions", response_model=ApplyBudgetSuggestionsResponse)
 def apply_budget_suggestions(
-    payload: ApplyBudgetSuggestions, current_user: CurrentUser, db: DbSession
+    payload: ApplyBudgetSuggestions, current_user: CurrentUser, db: DbSession, background: BackgroundTasks
 ) -> ApplyBudgetSuggestionsResponse:
     """SW-24: create or update the chosen budgets for the month in one step (all or nothing)."""
     items = {}
@@ -119,6 +129,8 @@ def apply_budget_suggestions(
         items[category.id] = item.amount
     month_start = parse_month(payload.month)
     created, updated = apply_suggestions(db, current_user.id, month_start, items)
+    for category_id in items:
+        background.add_task(check_budget_alert, current_user.id, category_id, month_start)
     return ApplyBudgetSuggestionsResponse(month=format_month(month_start), created=created, updated=updated)
 
 
@@ -129,7 +141,7 @@ def get_budget(budget_id: uuid.UUID, current_user: CurrentUser, db: DbSession) -
 
 @router.patch("/{budget_id}", response_model=BudgetRead)
 def update_budget(
-    budget_id: uuid.UUID, payload: BudgetUpdate, current_user: CurrentUser, db: DbSession
+    budget_id: uuid.UUID, payload: BudgetUpdate, current_user: CurrentUser, db: DbSession, background: BackgroundTasks
 ) -> BudgetRead:
     budget = _get_owned_budget(db, current_user.id, budget_id)
     data = payload.model_dump(exclude_unset=True)
@@ -138,6 +150,7 @@ def update_budget(
         setattr(budget, key, value)
     db.commit()
     db.refresh(budget)
+    background.add_task(check_budget_alert, current_user.id, budget.category_id, budget.month)
     return _read_with_spending(db, budget)
 
 

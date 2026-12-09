@@ -5,6 +5,58 @@ def test_create_transaction_preserves_decimal_precision(client, auth_headers, ca
     assert tx["payment_method"] == "upi"
 
 
+def test_create_transaction_is_idempotent_for_same_key_and_payload(client, auth_headers, categories):
+    payload = {
+        "category_id": categories["Food & Dining"]["id"],
+        "description": "Lunch",
+        "amount": "450.00",
+        "transaction_type": "expense",
+        "transaction_date": "2026-11-05",
+    }
+    headers = {**auth_headers, "Idempotency-Key": "c1b4e428-d3d8-4ed7-9e83-99de250ebc82"}
+
+    first = client.post("/api/transactions", json=payload, headers=headers)
+    retry = client.post("/api/transactions", json=payload, headers=headers)
+
+    assert first.status_code == retry.status_code == 201
+    assert first.json()["id"] == retry.json()["id"]
+    assert client.get("/api/transactions", headers=auth_headers).json()["total"] == 1
+
+
+def test_idempotency_key_cannot_be_reused_for_different_transaction(client, auth_headers, categories):
+    headers = {**auth_headers, "Idempotency-Key": "c1b4e428-d3d8-4ed7-9e83-99de250ebc82"}
+    payload = {
+        "category_id": categories["Food & Dining"]["id"],
+        "description": "Lunch",
+        "amount": "450.00",
+        "transaction_type": "expense",
+        "transaction_date": "2026-11-05",
+    }
+    assert client.post("/api/transactions", json=payload, headers=headers).status_code == 201
+
+    retry = client.post("/api/transactions", json={**payload, "amount": "500.00"}, headers=headers)
+
+    assert retry.status_code == 409
+    assert client.get("/api/transactions", headers=auth_headers).json()["total"] == 1
+
+
+def test_idempotency_keys_are_scoped_to_user(client, auth_headers, other_headers, categories):
+    payload = {
+        "category_id": categories["Food & Dining"]["id"],
+        "description": "Lunch",
+        "amount": "450.00",
+        "transaction_type": "expense",
+        "transaction_date": "2026-11-05",
+    }
+    key = "c1b4e428-d3d8-4ed7-9e83-99de250ebc82"
+
+    first = client.post("/api/transactions", json=payload, headers={**auth_headers, "Idempotency-Key": key})
+    second = client.post("/api/transactions", json=payload, headers={**other_headers, "Idempotency-Key": key})
+
+    assert first.status_code == second.status_code == 201
+    assert first.json()["id"] != second.json()["id"]
+
+
 def test_amount_must_be_positive_with_two_decimals(client, auth_headers, categories):
     base = {
         "category_id": categories["Shopping"]["id"],

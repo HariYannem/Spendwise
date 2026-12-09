@@ -4,8 +4,9 @@ from datetime import date
 from decimal import Decimal
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, BackgroundTasks, Header, HTTPException, Query, status
 from sqlalchemy import func, or_, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.utils import not_found, reject_nulls
@@ -19,7 +20,9 @@ from app.schemas.transaction import (
     TransactionRead,
     TransactionUpdate,
 )
+from app.services.budget_alerts import Trigger, check_budget_alert
 from app.services.category_service import get_accessible_category
+from app.services.spending_alerts import check_new_expense
 from app.utils.money import ZERO, money
 
 router = APIRouter(prefix="/transactions", tags=["transactions"])
@@ -140,7 +143,28 @@ def list_transactions(
 
 
 @router.post("", response_model=TransactionRead, status_code=status.HTTP_201_CREATED)
-def create_transaction(payload: TransactionCreate, current_user: CurrentUser, db: DbSession) -> TransactionRead:
+def create_transaction(
+    payload: TransactionCreate,
+    current_user: CurrentUser,
+    db: DbSession,
+    background: BackgroundTasks,
+    idempotency_key: Annotated[uuid.UUID | None, Header(alias="Idempotency-Key")] = None,
+) -> TransactionRead:
+    if idempotency_key is not None:
+        existing = db.scalar(
+            select(Transaction).where(
+                Transaction.user_id == current_user.id,
+                Transaction.idempotency_key == idempotency_key,
+            )
+        )
+        if existing is not None:
+            if not _matches_create_payload(existing, payload):
+                raise HTTPException(
+                    status.HTTP_409_CONFLICT,
+                    "This idempotency key was already used for a different transaction.",
+                )
+            return TransactionRead.model_validate(existing)
+
     _validate_category(db, current_user.id, payload.category_id, payload.transaction_type.value)
     tx = Transaction(
         user_id=current_user.id,
@@ -151,11 +175,54 @@ def create_transaction(payload: TransactionCreate, current_user: CurrentUser, db
         transaction_date=payload.transaction_date,
         payment_method=payload.payment_method.value if payload.payment_method else None,
         notes=payload.notes,
+        idempotency_key=idempotency_key,
     )
     db.add(tx)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        if idempotency_key is None:
+            raise
+        existing = db.scalar(
+            select(Transaction).where(
+                Transaction.user_id == current_user.id,
+                Transaction.idempotency_key == idempotency_key,
+            )
+        )
+        if existing is None:
+            raise
+        if not _matches_create_payload(existing, payload):
+            raise HTTPException(
+                status.HTTP_409_CONFLICT,
+                "This idempotency key was already used for a different transaction.",
+            )
+        return TransactionRead.model_validate(existing)
     db.refresh(tx)
+    _queue_alert(background, tx, new=True)
     return TransactionRead.model_validate(tx)
+
+
+def _queue_alert(background: BackgroundTasks, tx: Transaction, new: bool = False) -> None:
+    """After the response: email if this expense pushed its budget over a level, and (new expenses)
+    if it's an unusual amount, a possible duplicate or a price rise on a regular payment."""
+    if tx.transaction_type == TransactionType.EXPENSE.value:
+        background.add_task(check_budget_alert, tx.user_id, tx.category_id, tx.transaction_date,
+                            Trigger(tx.description, tx.amount, tx.transaction_date))
+        if new:
+            background.add_task(check_new_expense, tx.id)
+
+
+def _matches_create_payload(tx: Transaction, payload: TransactionCreate) -> bool:
+    return (
+        tx.category_id == payload.category_id
+        and tx.description == payload.description
+        and tx.amount == payload.amount
+        and tx.transaction_type == payload.transaction_type.value
+        and tx.transaction_date == payload.transaction_date
+        and tx.payment_method == (payload.payment_method.value if payload.payment_method else None)
+        and tx.notes == payload.notes
+    )
 
 
 @router.get("/{transaction_id}", response_model=TransactionRead)
@@ -165,9 +232,14 @@ def get_transaction(transaction_id: uuid.UUID, current_user: CurrentUser, db: Db
 
 @router.patch("/{transaction_id}", response_model=TransactionRead)
 def update_transaction(
-    transaction_id: uuid.UUID, payload: TransactionUpdate, current_user: CurrentUser, db: DbSession
+    transaction_id: uuid.UUID,
+    payload: TransactionUpdate,
+    current_user: CurrentUser,
+    db: DbSession,
+    background: BackgroundTasks,
 ) -> TransactionRead:
     tx = _get_owned_transaction(db, current_user.id, transaction_id)
+    before = (tx.category_id, tx.transaction_date, tx.transaction_type)
     data = payload.model_dump(exclude_unset=True)
     reject_nulls(data, ["category_id", "description", "amount", "transaction_type", "transaction_date"])
 
@@ -185,11 +257,20 @@ def update_transaction(
         tx.category = new_category  # keep the relationship in sync with category_id
     db.commit()
     db.refresh(tx)
+    _queue_alert(background, tx)
+    if before[2] == TransactionType.EXPENSE.value and (before[0], before[1].replace(day=1)) != (
+            tx.category_id, tx.transaction_date.replace(day=1)):
+        background.add_task(check_budget_alert, tx.user_id, before[0], before[1])  # the budget it left
     return TransactionRead.model_validate(tx)
 
 
 @router.delete("/{transaction_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_transaction(transaction_id: uuid.UUID, current_user: CurrentUser, db: DbSession) -> None:
+def delete_transaction(
+    transaction_id: uuid.UUID, current_user: CurrentUser, db: DbSession, background: BackgroundTasks
+) -> None:
     tx = _get_owned_transaction(db, current_user.id, transaction_id)
+    key = (tx.user_id, tx.category_id, tx.transaction_date, tx.transaction_type)
     db.delete(tx)
     db.commit()
+    if key[3] == TransactionType.EXPENSE.value:
+        background.add_task(check_budget_alert, key[0], key[1], key[2])  # may drop back below a level

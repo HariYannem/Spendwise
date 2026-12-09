@@ -2,6 +2,11 @@ import { apiClient } from "./client";
 import type { MonthlyReport } from "../types";
 
 export const reportsApi = {
+  /** Email me the monthly review for a month now (sent in the background). */
+  async sendMonthlyReview(month: string): Promise<{ detail: string }> {
+    const { data } = await apiClient.post<{ detail: string }>("/reports/monthly-review/send", null, { params: { month } });
+    return data;
+  },
   async monthly(month: string): Promise<MonthlyReport> {
     const { data } = await apiClient.get<MonthlyReport>("/reports/monthly", { params: { month } });
     return data;

@@ -45,6 +45,16 @@ export const aiApi = {
     const { data } = await apiClient.post<ChatResponse>("/ai/chat", { messages }, { timeout: AI_TIMEOUT });
     return data;
   },
+  /** A receipt or bill (photo or PDF) -> a transaction card to confirm. The file isn't stored. */
+  async chatAttachment(file: File): Promise<ChatResponse> {
+    const form = new FormData();
+    form.append("file", file);
+    const { data } = await apiClient.post<ChatResponse>("/ai/chat/attachment", form, {
+      headers: { "Content-Type": "multipart/form-data" },
+      timeout: AI_TIMEOUT,
+    });
+    return data;
+  },
 
   async scanReceipt(file: File): Promise<ReceiptScan> {
     const form = new FormData();

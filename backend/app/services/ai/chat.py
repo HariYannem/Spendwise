@@ -229,8 +229,74 @@ class ChatTools:
 
 
 def chat(db: Session, user: User, messages: list[ChatMessage], today: date | None = None) -> ChatResponse:
+    """Answer a chat message, cheapest way first:
+
+    1. A simple single command ("add 450 swiggy yesterday") -> an instant proposal card, by rules.
+    2. AI_ASSISTANT_MODE=agent and a question the built-in assistant can't handle -> the LLM agent.
+    3. Otherwise, or if the agent fails -> the built-in assistant.
+    """
+    from app.services.ai.actions import (
+        budget_missing_category,
+        goal_clarification,
+        goal_deposits,
+        quick_action,
+    )
+    from app.services.ai.agent import try_agent
     from app.services.ml.assistant import answer_question
 
     if not messages or messages[-1].role != "user":
         raise ValueError("The last message must be from you.")
+    if (sms := _bank_sms_reply(db, user, messages[-1].content, today)) is not None:
+        return sms
+    if (deposits := goal_deposits(db, user, messages[-1].content, today)) is not None:
+        return ChatResponse(
+            reply=f"Here's what I'll add to {len(deposits)} savings goals. Check the amounts, then press Confirm "
+                  "(or Confirm all). Nothing is saved until you do.",
+            data_used=[],
+            actions=deposits,
+        )
+    action = quick_action(db, user, messages[-1].content, today)
+    if action is not None:
+        return ChatResponse(
+            reply="Here's what I'll save. Check the details, then press Confirm. Nothing is saved until you do.",
+            data_used=[],
+            actions=[action],
+        )
+    if (question := budget_missing_category(messages[-1].content)) is not None:
+        return ChatResponse(reply=question, data_used=[])
+    if (question := goal_clarification(db, user, messages[-1].content, today)) is not None:
+        return ChatResponse(reply=question, data_used=[])
+    answer = try_agent(db, user, messages, today)
+    if answer is not None:
+        return answer
     return answer_question(db, user, messages[-1].content, today)
+
+
+def _bank_sms_reply(db: Session, user: User, text: str, today: date | None) -> ChatResponse | None:
+    """Pasted bank SMS / alerts -> one card per transaction (rules only, instant)."""
+    from app.services.sms_parser import looks_like_bank_sms, parse_bank_messages
+    from app.services.statement_import import rows_to_actions
+
+    if not looks_like_bank_sms(text):
+        return None
+    rows, ignored = parse_bank_messages(text, today)
+    if not rows:
+        return ChatResponse(
+            reply="That doesn't look like a completed transaction (for example an OTP, a payment request or a "
+                  "bill reminder), so there's nothing to add.",
+            data_used=[],
+        )
+    result = rows_to_actions(db, user, rows, "From bank SMS", today=today)
+    n = len(result.actions)
+    parts = []
+    if n:
+        parts.append(f"Found {n} transaction{'s' if n != 1 else ''} in your message{'s' if len(rows) > 1 else ''}. "
+                     "Check the details, then press Confirm. Nothing is saved until you do.")
+    if result.duplicates:
+        d = len(result.duplicates)
+        parts.append(f"{d} {'is' if d == 1 else 'are'} already in SpendWise, so I skipped {'it' if d == 1 else 'them'}.")
+    if ignored:
+        parts.append(f"{ignored} message{'s' if ignored != 1 else ''} weren't completed transactions (OTP, request or reminder) and were ignored.")
+    if result.unreadable:
+        parts.append(f"{result.unreadable} couldn't be read.")
+    return ChatResponse(reply=" ".join(parts), data_used=[], actions=result.actions)

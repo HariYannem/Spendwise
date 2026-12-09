@@ -2,7 +2,17 @@ import uuid
 from datetime import date
 from decimal import Decimal
 
-from sqlalchemy import CheckConstraint, Date, ForeignKey, Index, Numeric, String, Text, Uuid
+from sqlalchemy import (
+    CheckConstraint,
+    Date,
+    ForeignKey,
+    Index,
+    Numeric,
+    String,
+    Text,
+    UniqueConstraint,
+    Uuid,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -16,6 +26,7 @@ class Transaction(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         CheckConstraint("amount > 0", name="amount_positive"),
         CheckConstraint("transaction_type IN ('income', 'expense')", name="transaction_type"),
         Index("ix_transactions_user_date", "user_id", "transaction_date"),
+        UniqueConstraint("user_id", "idempotency_key", name="uq_transactions_user_idempotency_key"),
     )
 
     user_id: Mapped[uuid.UUID] = mapped_column(
@@ -35,5 +46,6 @@ class Transaction(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     transaction_date: Mapped[date] = mapped_column(Date, nullable=False)
     payment_method: Mapped[str | None] = mapped_column(String(30), nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    idempotency_key: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
 
     category: Mapped[Category] = relationship(lazy="joined")

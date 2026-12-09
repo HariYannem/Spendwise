@@ -30,6 +30,9 @@ if _main_url and _main_url.strip() == _test_url.strip():
 # Point the application at the test database BEFORE any app module is imported.
 os.environ["DATABASE_URL"] = _test_url
 os.environ.setdefault("JWT_SECRET_KEY", "test-only-secret-key-that-is-long-enough-1234567890")
+os.environ["SCHEDULER_ENABLED"] = "false"  # no background jobs during tests
+os.environ["MONTHLY_REVIEW_AI_SUMMARY"] = "false"  # never call a real model
+os.environ["ALERT_AI_SUMMARY"] = "false"
 if (os.environ["JWT_SECRET_KEY"]).startswith("CHANGE_ME"):
     os.environ["JWT_SECRET_KEY"] = "test-only-secret-key-that-is-long-enough-1234567890"
 
@@ -41,7 +44,7 @@ from app.db.base import Base  # noqa: E402
 from app.db.seed import seed_system_categories  # noqa: E402
 from app.db.session import SessionLocal, engine  # noqa: E402
 from app.main import app  # noqa: E402
-from app.models import Budget, Category, SavingsGoal, Transaction, User  # noqa: E402
+from app.models import Budget, BudgetAlert, Category, MonthlyReviewSent, NotificationSent, SavingsGoal, Transaction, User  # noqa: E402
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -60,9 +63,12 @@ def _no_real_ai_calls(monkeypatch: pytest.MonkeyPatch) -> None:
 
     AI tests install a fake provider with the ``fake_ai`` fixture instead.
     """
+    from app.core.config import settings
     from app.services.ai import client as ai_client
 
     monkeypatch.setattr(ai_client, "get_provider", lambda: None)
+    # Whatever backend/.env says, tests start with the built-in assistant; agent tests opt in.
+    monkeypatch.setattr(settings, "ai_assistant_mode", "rules")
 
 
 @pytest.fixture
@@ -85,9 +91,32 @@ def _fresh_category_models():
 
 
 @pytest.fixture(autouse=True)
+def sent_emails(monkeypatch: pytest.MonkeyPatch) -> list[dict]:
+    """Never send real email from tests; every email is collected here instead."""
+    import app.services.budget_alerts as budget_alerts
+    import app.services.monthly_review as monthly_review
+    import app.services.notify as notify
+    import app.services.recurring as recurring
+
+    outbox: list[dict] = []
+
+    def capture(to: str, subject: str, body: str) -> None:
+        outbox.append({"to": to, "subject": subject, "body": body})
+
+    monkeypatch.setattr(budget_alerts, "send_email", capture)
+    monkeypatch.setattr(monthly_review, "send_email", capture)
+    monkeypatch.setattr(notify, "send_email", capture)
+    monkeypatch.setattr(recurring, "send_email", capture)
+    return outbox
+
+
+@pytest.fixture(autouse=True)
 def _clean_tables() -> Generator[None, None, None]:
     yield
     with SessionLocal() as db:
+        db.execute(delete(BudgetAlert))
+        db.execute(delete(MonthlyReviewSent))
+        db.execute(delete(NotificationSent))
         db.execute(delete(Transaction))
         db.execute(delete(Budget))
         db.execute(delete(SavingsGoal))

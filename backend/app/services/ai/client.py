@@ -55,6 +55,22 @@ def get_provider() -> Provider | None:
     )
 
 
+def get_agent_provider() -> Provider:
+    """The provider for the assistant agent (AI_AGENT_PROVIDER), independent of AI_PROVIDER."""
+    key = settings.anthropic_api_key.strip() if settings.anthropic_key_set else None  # type: ignore[union-attr]
+    return _build(
+        settings.ai_agent_provider,
+        key,
+        settings.ai_model,
+        (
+            settings.ollama_url,
+            settings.ai_agent_ollama_model or settings.ollama_model,
+            settings.ollama_vision_model,
+            settings.ollama_timeout_seconds,
+        ),
+    )
+
+
 def require_provider() -> Provider:
     provider = get_provider()
     if provider is None:

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { authApi } from "../api/auth";
+import { reportsApi } from "../api/reports";
 import { getErrorMessage } from "../api/client";
 import { CategoryManager } from "../components/categories/CategoryManager";
 import { ErrorAlert, PageHeader, SuccessAlert } from "../components/common/Feedback";
@@ -82,6 +83,107 @@ function ProfileForm() {
   );
 }
 
+type NotificationSetting = "email_alerts" | "monthly_review" | "bill_reminders";
+
+function Switch({ on, labelId, disabled, onClick }: { on: boolean; labelId: string; disabled: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-labelledby={labelId}
+      disabled={disabled}
+      onClick={onClick}
+      className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors disabled:opacity-60 ${
+        on ? "bg-brand-700" : "bg-slate-300"
+      }`}
+    >
+      <span className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${on ? "translate-x-5" : "translate-x-0.5"}`} />
+    </button>
+  );
+}
+
+function lastMonth(): string {
+  const d = new Date();
+  d.setDate(1);
+  d.setMonth(d.getMonth() - 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+}
+
+function NotificationsCard() {
+  const { user, setUser } = useAuth();
+  const [saving, setSaving] = useState<NotificationSetting | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [sent, setSent] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+
+  const toggle = async (key: NotificationSetting) => {
+    setSaving(key);
+    setError(null);
+    try {
+      setUser(await authApi.updateProfile({ [key]: !(user?.[key] ?? true) }));
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setSaving(null);
+    }
+  };
+
+  const sendReview = async () => {
+    setSending(true);
+    setError(null);
+    setSent(null);
+    try {
+      setSent((await reportsApi.sendMonthlyReview(lastMonth())).detail);
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const rows: { key: NotificationSetting; title: string; text: string }[] = [
+    {
+      key: "email_alerts",
+      title: "Budget & spending alerts",
+      text: "When a budget reaches its warning level or goes over, a payment is much larger than usual, the same amount is charged twice in a day, or a regular payment's price goes up.",
+    },
+    {
+      key: "bill_reminders",
+      title: "Bill reminders",
+      text: "A few days before a regular payment (rent, subscriptions, bills) is usually due.",
+    },
+    {
+      key: "monthly_review",
+      title: "Monthly review email",
+      text: "On the 1st: last month's income and spending, top categories, budgets, goals, and suggested budgets for the new month.",
+    },
+  ];
+
+  return (
+    <div className="card space-y-4">
+      <div>
+        <h2 className="text-base font-semibold text-slate-900">Notifications</h2>
+        <p className="mt-0.5 text-xs text-slate-500">Emails go to {user?.email}.</p>
+      </div>
+      <ErrorAlert message={error} />
+      <SuccessAlert message={sent} />
+      {rows.map((r) => (
+        <div key={r.key} className="flex items-start justify-between gap-4">
+          <div>
+            <p id={`${r.key}-label`} className="text-sm font-medium text-slate-800">{r.title}</p>
+            <p className="mt-0.5 text-xs text-slate-500">{r.text}</p>
+          </div>
+          <Switch on={user?.[r.key] ?? true} labelId={`${r.key}-label`} disabled={saving !== null} onClick={() => void toggle(r.key)} />
+        </div>
+      ))}
+      <button type="button" className="btn-secondary text-sm" onClick={() => void sendReview()} disabled={sending}>
+        {sending ? "Sending..." : "Send me last month's review now"}
+      </button>
+    </div>
+  );
+}
+
 function PasswordForm() {
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
@@ -140,6 +242,7 @@ export function SettingsPage() {
         <ProfileForm />
         <PasswordForm />
       </div>
+      <NotificationsCard />
       <CategoryManager />
     </div>
   );

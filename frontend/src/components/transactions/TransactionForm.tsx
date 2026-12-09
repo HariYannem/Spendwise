@@ -52,12 +52,13 @@ interface TransactionFormProps {
   initial?: Transaction | null;
   /** SW-22: values parsed from a sentence, used to pre-fill a new transaction. */
   prefill?: ParsedTransaction | null;
-  onSubmit: (payload: TransactionPayload) => Promise<void>;
+  onSubmit: (payload: TransactionPayload, idempotencyKey?: string) => Promise<void>;
   onCancel: () => void;
 }
 
 export function TransactionForm({ categories, initial, prefill, onSubmit, onCancel }: TransactionFormProps) {
   const [error, setError] = useState<string | null>(null);
+  const idempotency = useRef<{ payload: string; key: string } | null>(null);
   const ai = useAiStatus();
   const isNew = !initial;
   const prefillCategory =
@@ -255,7 +256,7 @@ export function TransactionForm({ categories, initial, prefill, onSubmit, onCanc
   const submit = async (values: FormValues) => {
     setError(null);
     try {
-      await onSubmit({
+      const payload: TransactionPayload = {
         transaction_type: values.transaction_type,
         amount: values.amount,
         description: values.description,
@@ -263,7 +264,16 @@ export function TransactionForm({ categories, initial, prefill, onSubmit, onCanc
         transaction_date: values.transaction_date,
         payment_method: (values.payment_method || null) as PaymentMethod | null,
         notes: values.notes.trim() || null,
-      });
+      };
+      let idempotencyKey: string | undefined;
+      if (isNew) {
+        const serialized = JSON.stringify(payload);
+        if (idempotency.current?.payload !== serialized) {
+          idempotency.current = { payload: serialized, key: crypto.randomUUID() };
+        }
+        idempotencyKey = idempotency.current.key;
+      }
+      await onSubmit(payload, idempotencyKey);
     } catch (err) {
       setError(getErrorMessage(err));
     }

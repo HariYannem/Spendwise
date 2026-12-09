@@ -31,6 +31,15 @@ class Settings(BaseSettings):
 
     database_url: str = Field(..., alias="DATABASE_URL")
     test_database_url: str | None = Field(default=None, alias="TEST_DATABASE_URL")
+    db_pool_size: int = Field(default=5, ge=1, alias="DB_POOL_SIZE")
+    db_max_overflow: int = Field(default=5, ge=0, alias="DB_MAX_OVERFLOW")
+    db_pool_timeout_seconds: float = Field(default=5.0, gt=0, alias="DB_POOL_TIMEOUT_SECONDS")
+    # Requests one worker process handles at once. Each request uses at most one pooled connection,
+    # so 0 (default) means DB_POOL_SIZE + DB_MAX_OVERFLOW: extra requests wait in a cheap queue
+    # instead of grabbing a request thread and then timing out on the pool.
+    max_concurrent_requests: int = Field(default=0, ge=0, alias="MAX_CONCURRENT_REQUESTS")
+    # How long a request may wait in that queue before getting 503 + Retry-After.
+    request_queue_timeout_seconds: float = Field(default=30.0, gt=0, alias="REQUEST_QUEUE_TIMEOUT_SECONDS")
 
     jwt_secret_key: str = Field(..., alias="JWT_SECRET_KEY")
     jwt_algorithm: str = Field(default="HS256", alias="JWT_ALGORITHM")
@@ -51,10 +60,46 @@ class Settings(BaseSettings):
     ollama_vision_model: str = Field(default="gemma3:4b", alias="OLLAMA_VISION_MODEL")
     ollama_timeout_seconds: float = Field(default=300.0, alias="OLLAMA_TIMEOUT_SECONDS")
 
+    # Assistant chat: "rules" (default) = SpendWise's own assistant, free and instant;
+    # "agent" = an LLM decides which read-only data lookups to make.
+    # The agent has its own provider, separate from AI_PROVIDER, so receipts and the user guide
+    # keep their own setting. "ollama" (default) is free and local; "anthropic" is paid.
+    # The agent falls back to the built-in assistant if the model is busy, down or fails.
+    ai_assistant_mode: Literal["rules", "agent"] = Field(default="rules", alias="AI_ASSISTANT_MODE")
+    ai_agent_provider: Literal["ollama", "anthropic"] = Field(default="ollama", alias="AI_AGENT_PROVIDER")
+    # Ollama model for the agent; must support tool calling. Empty = OLLAMA_MODEL.
+    ai_agent_ollama_model: str = Field(default="", alias="AI_AGENT_OLLAMA_MODEL")
+    ai_agent_max_steps: int = Field(default=6, ge=1, le=12, alias="AI_AGENT_MAX_STEPS")
+    ai_agent_max_concurrent: int = Field(default=2, ge=1, alias="AI_AGENT_MAX_CONCURRENT")
+
+    # Budget alert emails. "log" (default) writes each email to the server log instead of sending it;
+    # "smtp" sends it, e.g. Gmail: SMTP_HOST=smtp.gmail.com, SMTP_PORT=587, SMTP_USERNAME=<you>@gmail.com,
+    # SMTP_PASSWORD=<an App Password>. Users can switch alerts off in Settings.
+    email_mode: Literal["log", "smtp"] = Field(default="log", alias="EMAIL_MODE")
+    smtp_host: str = Field(default="", alias="SMTP_HOST")
+    smtp_port: int = Field(default=587, alias="SMTP_PORT")
+    smtp_username: str = Field(default="", alias="SMTP_USERNAME")
+    smtp_password: str = Field(default="", alias="SMTP_PASSWORD")
+    smtp_from: str = Field(default="", alias="SMTP_FROM")  # empty = SMTP_USERNAME
+    smtp_starttls: bool = Field(default=True, alias="SMTP_STARTTLS")
+    app_url: str = Field(default="http://localhost:5173", alias="APP_URL")  # links in emails
+
+    # Background jobs inside the API (monthly review emails). Checks hourly; sends last month's
+    # review during the first days of each month to users who haven't had it yet.
+    scheduler_enabled: bool = Field(default=True, alias="SCHEDULER_ENABLED")
+    scheduler_interval_seconds: int = Field(default=3600, ge=60, alias="SCHEDULER_INTERVAL_SECONDS")
+    monthly_review_send_days: int = Field(default=7, ge=1, le=28, alias="MONTHLY_REVIEW_SEND_DAYS")
+    # Let the agent's model (AI_AGENT_PROVIDER, free with Ollama) write a short friendly opening.
+    # Figures always come from code; an opening with any figure not in the data is dropped.
+    monthly_review_ai_summary: bool = Field(default=True, alias="MONTHLY_REVIEW_AI_SUMMARY")
+    # Alert explainer: add a one-sentence tip from the agent's model to unusual-payment alerts.
+    # The context lines (budget, usual month, goals behind) are always added, computed by code.
+    alert_ai_summary: bool = Field(default=True, alias="ALERT_AI_SUMMARY")
+
     anthropic_api_key: str | None = Field(default=None, alias="ANTHROPIC_API_KEY")
     ai_model: str = Field(default="claude-opus-5-5", alias="AI_MODEL")
 
-    @field_validator("ai_provider", mode="before")
+    @field_validator("ai_provider", "ai_assistant_mode", "ai_agent_provider", mode="before")
     @classmethod
     def _normalize_provider(cls, value: object) -> object:
         return value.strip().lower() if isinstance(value, str) else value
@@ -78,6 +123,10 @@ class Settings(BaseSettings):
                 "(not the placeholder from .env.example)."
             )
         return value
+
+    @property
+    def request_concurrency(self) -> int:
+        return self.max_concurrent_requests or (self.db_pool_size + self.db_max_overflow)
 
     @property
     def cors_origins(self) -> list[str]:

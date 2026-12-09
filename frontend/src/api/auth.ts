@@ -21,7 +21,13 @@ export const authApi = {
     const { data } = await apiClient.get<User>("/auth/me");
     return data;
   },
-  async updateProfile(payload: { name?: string; preferred_currency?: string }): Promise<User> {
+  async updateProfile(payload: {
+    name?: string;
+    preferred_currency?: string;
+    email_alerts?: boolean;
+    monthly_review?: boolean;
+    bill_reminders?: boolean;
+  }): Promise<User> {
     const { data } = await apiClient.patch<User>("/auth/me", payload);
     return data;
   },

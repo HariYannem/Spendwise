@@ -25,15 +25,22 @@ def _token_response(user: User) -> TokenResponse:
     )
 
 
+# Argon2 is deliberately slow (hundreds of ms). Never run it while the request's session holds a
+# pooled connection: under load that drains the pool and every other endpoint times out with
+# errors. Either hash before the first query, or end the transaction (db.close()) before verifying.
+
+
 @router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
 def register(payload: RegisterRequest, db: DbSession) -> TokenResponse:
+    password_hash = hash_password(payload.password)  # before any query, so no connection is held
+
     if db.scalar(select(User.id).where(User.email == payload.email)) is not None:
         raise HTTPException(status.HTTP_409_CONFLICT, "An account with this email already exists")
 
     user = User(
         name=payload.name,
         email=payload.email,
-        password_hash=hash_password(payload.password),
+        password_hash=password_hash,
         preferred_currency=payload.preferred_currency,
     )
     db.add(user)
@@ -49,6 +56,9 @@ def register(payload: RegisterRequest, db: DbSession) -> TokenResponse:
 @router.post("/login", response_model=TokenResponse)
 def login(payload: LoginRequest, db: DbSession) -> TokenResponse:
     user = db.scalar(select(User).where(User.email == payload.email))
+    # Return the connection to the pool before the slow password check. The loaded user stays
+    # usable (detached, attributes already loaded) for the checks and the token response.
+    db.close()
     if user is None:
         burn_password_check()
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Incorrect email or password")
@@ -76,9 +86,12 @@ def update_me(payload: UserUpdate, current_user: CurrentUser, db: DbSession) -> 
 
 @router.post("/change-password", status_code=status.HTTP_204_NO_CONTENT)
 def change_password(payload: ChangePasswordRequest, current_user: CurrentUser, db: DbSession) -> None:
+    db.close()  # release the connection during both Argon2 calls; current_user stays loaded
     if not verify_password(payload.current_password, current_user.password_hash):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Current password is incorrect")
     if payload.current_password == payload.new_password:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "New password must be different")
-    current_user.password_hash = hash_password(payload.new_password)
+    new_hash = hash_password(payload.new_password)
+    current_user = db.merge(current_user, load=False)
+    current_user.password_hash = new_hash
     db.commit()

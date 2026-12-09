@@ -34,12 +34,18 @@ class UserRead(BaseModel):
     email: str
     preferred_currency: str
     is_active: bool
+    email_alerts: bool = True
+    monthly_review: bool = True
+    bill_reminders: bool = True
     created_at: datetime
 
 
 class UserUpdate(BaseModel):
     name: Name | None = None
     preferred_currency: str | None = None
+    email_alerts: bool | None = None  # budget alert emails on/off
+    monthly_review: bool | None = None  # monthly review email on/off
+    bill_reminders: bool | None = None  # bill reminder emails on/off
 
     @field_validator("preferred_currency")
     @classmethod

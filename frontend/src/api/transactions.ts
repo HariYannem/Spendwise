@@ -23,8 +23,12 @@ export const transactionsApi = {
     const { data } = await apiClient.get<Transaction>(`/transactions/${id}`);
     return data;
   },
-  async create(payload: TransactionPayload): Promise<Transaction> {
-    const { data } = await apiClient.post<Transaction>("/transactions", payload);
+  async create(payload: TransactionPayload, idempotencyKey?: string): Promise<Transaction> {
+    const { data } = await apiClient.post<Transaction>(
+      "/transactions",
+      payload,
+      idempotencyKey ? { headers: { "Idempotency-Key": idempotencyKey } } : {},
+    );
     return data;
   },
   async update(id: string, payload: Partial<TransactionPayload>): Promise<Transaction> {

@@ -3,7 +3,7 @@
 import uuid
 from datetime import date
 from decimal import Decimal
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field, StringConstraints
 from typing_extensions import Annotated
@@ -12,6 +12,7 @@ from app.models.enums import PaymentMethod, TransactionType
 from app.schemas.budget import BudgetStatus
 from app.schemas.category import CategoryRead
 from app.schemas.common import NonNegativeMoney
+from app.schemas.guide import GuideSource
 
 
 class AIStatus(BaseModel):
@@ -137,9 +138,28 @@ class ToolCallSummary(BaseModel):
     description: str
 
 
+class ProposedAction(BaseModel):
+    """A change the assistant prepared but did NOT save. The page shows it as a card; Confirm sends
+    ``method`` ``path`` with ``body`` to the normal API (plus Idempotency-Key when given)."""
+
+    kind: Literal["add_transaction", "set_budget", "goal_deposit", "create_goal"]
+    title: str
+    details: list[str]
+    method: Literal["POST", "PATCH"]
+    path: str
+    body: dict[str, Any]
+    idempotency_key: str | None = None
+
+
 class ChatResponse(BaseModel):
     reply: str
     data_used: list[ToolCallSummary]
+    # Changes waiting for the user's Confirm click. Nothing in here has been saved.
+    actions: list[ProposedAction] = Field(default_factory=list)
+    # User-guide sections the answer came from (for "how do I...?" questions).
+    sources: list[GuideSource] = Field(default_factory=list)
+    # "agent" = the LLM agent (AI_ASSISTANT_MODE=agent); "assistant" = SpendWise's built-in assistant.
+    answered_by: Literal["agent", "assistant"] = "assistant"
 
 
 # --- SW-16 receipt scanning -----------------------------------------------------------

@@ -116,6 +116,23 @@ uvicorn app.main:app --reload
 - Interactive docs: http://localhost:8000/docs. Use **Authorize** and paste the `access_token` from `/api/auth/login`.
 - Health check: http://localhost:8000/api/health
 
+### Production backend
+
+Apply migrations once per deployment, then run Uvicorn without `--reload`. For example:
+
+```powershell
+uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 4
+```
+
+Database pool settings are per worker. The default pool can open up to
+`DB_POOL_SIZE + DB_MAX_OVERFLOW` connections per worker (5 + 5 by default), and
+waits up to `DB_POOL_TIMEOUT_SECONDS` (5 seconds) for a connection before failing
+the request. For example, four workers at the defaults can use up to 40 connections.
+Set these variables in the deployment environment only after checking PostgreSQL's
+connection limit and reserving capacity for migrations, administration, and any
+other app instances. Increasing workers or pool sizes without that budget can
+overload the database.
+
 ### Run the backend tests
 
 ```powershell
@@ -200,6 +217,10 @@ POST   /ai/chat                  POST /ai/receipt           (multipart file uplo
 POST   /ai/parse                 (sentence -> pre-filled transaction)
 GET    /health
 ```
+
+For transaction creation, the app sends an `Idempotency-Key` UUID. Repeating a
+request with the same key and payload returns the existing transaction; using
+the same key with different transaction data returns `409 Conflict`.
 
 ---
 

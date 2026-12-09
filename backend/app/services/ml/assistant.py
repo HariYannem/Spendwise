@@ -24,6 +24,7 @@ from app.models.transaction import Transaction
 from app.models.user import User
 from app.schemas.ai import ChatResponse, ToolCallSummary
 from app.services.ai.chat import ChatTools
+from app.services.ai.guide_answer import answer_from_guide
 from app.services.category_service import accessible_categories_filter
 from app.services.forecast_service import build_forecast
 from app.services.ml.advice import affordability, build_advice, next_month_plan, recurring_payments, round_up
@@ -31,6 +32,7 @@ from app.services.ml.entry_parser import MONTHS, find_amount
 from app.services.ml.naive_bayes import NaiveBayes
 from app.services.ml.seed_examples import SEED_EXAMPLES
 from app.services.ml.text import words
+from app.services.user_guide import is_how_to
 from app.utils.dates import add_months, first_day_of_month, month_range
 from app.utils.money import ZERO, money
 
@@ -130,7 +132,10 @@ HELP_TEXT = (
     "- Can I afford a ₹15,000 phone?\n"
     "- How much do I have left this month?\n"
     "- Which subscriptions do I have?\n"
-    "- Am I on track with my budgets?"
+    "- Am I on track with my budgets?\n\n"
+    "I can also explain how to use SpendWise from the user guide, for example:\n"
+    "- How do I copy budgets to next month?\n"
+    "- How do I export my transactions?"
 )
 
 FOLLOW_UPS: dict[str, list[str]] = {
@@ -464,13 +469,26 @@ class Assistant:
 
     def answer(self, question: str) -> ChatResponse:
         intent, _ = classify_intent(question)
+        # "How do I...?" about using the app is answered from the user guide (RAG); questions about
+        # money go to the user's data. Unrecognised questions get one more try against the guide.
+        how_to = is_how_to(question)
+        if how_to or intent is None:
+            guide = answer_from_guide(question, strict=not how_to)
+            if guide.found:
+                return ChatResponse(reply=guide.answer, data_used=[], sources=guide.sources)
         if intent is None or intent == "help":
             return ChatResponse(reply=HELP_TEXT, data_used=[])
         if intent == "modify":
-            return ChatResponse(
-                reply="I can only read your data, not change it. Use the Transactions, Budgets or Savings Goals pages to make changes.",
-                data_used=[],
+            reply = (
+                "I can prepare a new transaction, budget or savings-goal deposit for you to confirm. Say what and "
+                'how much, for example "add 450 for Swiggy yesterday", "set my food budget to 8000" or '
+                '"put 2000 in my Goa trip goal". I can\'t edit or delete existing entries; use the '
+                "Transactions, Budgets or Savings Goals pages for that."
             )
+            guide = answer_from_guide(f"how do I {question}", use_ai=False)
+            if guide.found:  # show how to do it yourself
+                return ChatResponse(reply=f"{reply}\n\n{guide.answer}", data_used=[], sources=guide.sources)
+            return ChatResponse(reply=reply, data_used=[])
         period = find_period(question, self.today)
         category, keyword = find_category_or_merchant(self.db, self.user.id, question)
         reply = getattr(self, intent)(question, period, category, keyword)

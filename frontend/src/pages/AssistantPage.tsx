@@ -1,14 +1,19 @@
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from "react";
 import { aiApi } from "../api/ai";
 import { getErrorMessage } from "../api/client";
+import { ActionList } from "../components/ai/ActionCard";
 import { EmptyState, ErrorAlert, PageHeader } from "../components/common/Feedback";
 import { Icon } from "../components/common/Icon";
 import { PageLoader, Spinner } from "../components/common/Spinner";
+import { GuideSources } from "../components/guide/GuideSources";
 import { useAiStatus } from "../hooks/useAiStatus";
 import type { ChatMessage, ChatResponse } from "../types";
 
 interface Turn extends ChatMessage {
   dataUsed?: ChatResponse["data_used"];
+  sources?: ChatResponse["sources"];
+  answeredBy?: ChatResponse["answered_by"];
+  actions?: ChatResponse["actions"];
 }
 
 const EXAMPLES = [
@@ -18,6 +23,10 @@ const EXAMPLES = [
   "How much do I have left this month?",
   "Which subscriptions do I have?",
   "Give me a summary of this month",
+  "How do I copy budgets to next month?",
+  "Add 450 for Swiggy yesterday on UPI",
+  "Set my food budget to 8000",
+  "Rs.450.00 debited from A/c XX1234 on 06-12-26 to VPA swiggy@ybl",
 ];
 
 /** SW-14: read-only chat assistant over the user's own data. */
@@ -28,6 +37,19 @@ export function AssistantPage() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  // Grow the message box with its text (pasted SMS etc.) so the whole message can be read before
+  // sending; it only scrolls once it reaches about half the screen.
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    const max = Math.round(window.innerHeight * 0.5);
+    el.style.height = `${Math.min(el.scrollHeight + 2, max)}px`;
+    el.style.overflowY = el.scrollHeight + 2 > max ? "auto" : "hidden";
+  }, [input]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -43,11 +65,40 @@ export function AssistantPage() {
     setSending(true);
     try {
       const res = await aiApi.chat(history.map(({ role, content }) => ({ role, content })));
-      setTurns([...history, { role: "assistant", content: res.reply, dataUsed: res.data_used }]);
+      setTurns([
+        ...history,
+        {
+          role: "assistant",
+          content: res.reply,
+          dataUsed: res.data_used,
+          sources: res.sources,
+          answeredBy: res.answered_by,
+          actions: res.actions,
+        },
+      ]);
     } catch (err) {
       setError(getErrorMessage(err, "The assistant couldn't answer. Try again."));
       setTurns(turns); // drop the unanswered question so it can be re-sent
       setInput(question);
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const attach = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = ""; // allow the same file again
+    if (!file || sending) return;
+    const history: Turn[] = [...turns, { role: "user", content: `📎 ${file.name}` }];
+    setTurns(history);
+    setError(null);
+    setSending(true);
+    try {
+      const res = await aiApi.chatAttachment(file);
+      setTurns([...history, { role: "assistant", content: res.reply, dataUsed: res.data_used, actions: res.actions }]);
+    } catch (err) {
+      setError(getErrorMessage(err, "Couldn't read this file. Upload a photo or PDF of the receipt."));
+      setTurns(turns);
     } finally {
       setSending(false);
     }
@@ -71,7 +122,7 @@ export function AssistantPage() {
     <div className="flex flex-col">
       <PageHeader
         title="Assistant"
-        subtitle="Ask about your spending, where to save, budgets and goals. It reads your data but can't change anything."
+        subtitle="Ask about your spending, budgets and goals, or how to use SpendWise. It can also prepare a transaction, budget or goal deposit for you; nothing is saved until you press Confirm."
         actions={
           turns.length > 0 && (
             <button type="button" className="btn-secondary" onClick={() => setTurns([])} disabled={sending}>
@@ -111,6 +162,13 @@ export function AssistantPage() {
                   }`}
                 >
                   <p className="whitespace-pre-wrap">{t.content}</p>
+                  {t.answeredBy === "agent" && (
+                    <p className="mt-1 text-[11px] text-slate-500" title="Answered by the AI agent, using only your own data">
+                      AI answer · check important figures
+                    </p>
+                  )}
+                  {t.actions && t.actions.length > 0 && <ActionList actions={t.actions} />}
+                  {t.sources && t.sources.length > 0 && <GuideSources sources={t.sources} />}
                   {t.dataUsed && t.dataUsed.length > 0 && (
                     <details className="mt-2 text-xs text-slate-500">
                       <summary className="cursor-pointer select-none hover:text-slate-700">Data used</summary>
@@ -135,16 +193,37 @@ export function AssistantPage() {
 
           <ErrorAlert message={error} />
           <form onSubmit={onSubmit} className="mt-3 flex items-end gap-2 border-t border-slate-100 pt-3">
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/*,application/pdf,.pdf"
+              className="hidden"
+              onChange={(e) => void attach(e)}
+              aria-label="Attach a receipt"
+            />
+            <button
+              type="button"
+              className="btn-secondary px-3"
+              onClick={() => fileRef.current?.click()}
+              disabled={sending}
+              title="Attach a receipt or bill (photo or PDF)"
+              aria-label="Attach a receipt or bill"
+            >
+              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+              </svg>
+            </button>
             <label htmlFor="chat-input" className="sr-only">Your question</label>
             <textarea
+              ref={inputRef}
               id="chat-input"
               rows={1}
               maxLength={4000}
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={onKeyDown}
-              placeholder="Ask about your finances..."
-              className="input max-h-40 min-h-[42px] flex-1 resize-y"
+              placeholder="Ask about your finances, paste a bank SMS, or attach a receipt..."
+              className="input min-h-[42px] flex-1 resize-none leading-relaxed"
               disabled={sending}
             />
             <button type="submit" className="btn-primary" disabled={sending || !input.trim()} aria-label="Send">

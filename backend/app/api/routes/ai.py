@@ -22,6 +22,7 @@ from app.schemas.ai import (
     ReceiptScan,
 )
 from app.schemas.category import CategoryRead
+from app.services.ai.attachments import receipt_to_card
 from app.services.ai.categorize import suggest_category
 from app.services.ai.chat import chat
 from app.services.ai.client import AIRequestError, AIUnavailableError, provider_status
@@ -93,6 +94,16 @@ def chat_endpoint(payload: ChatRequest, current_user: CurrentUser, db: DbSession
     try:
         return chat(db, current_user, payload.messages)
     except ValueError as exc:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, str(exc)) from exc
+
+
+@router.post("/chat/attachment", response_model=ChatResponse)
+def chat_attachment(file: UploadFile, current_user: CurrentUser, db: DbSession) -> ChatResponse:
+    """Assistant attachment: a receipt or bill (photo or PDF) -> a transaction card to confirm."""
+    data = file.file.read(MAX_BYTES + 1)
+    try:
+        return receipt_to_card(db, current_user, data, file.filename or "receipt")
+    except InvalidReceiptError as exc:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, str(exc)) from exc
 
 

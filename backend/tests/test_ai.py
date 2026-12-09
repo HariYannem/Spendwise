@@ -180,7 +180,8 @@ def test_assistant_budgets_goals_and_read_only(client, auth_headers, categories,
 
     assert "don't have any savings goals" in _ask(client, auth_headers, "how are my savings goals?")["reply"]
     refuse = _ask(client, auth_headers, "add a transaction for 500")
-    assert "only read" in refuse["reply"] and refuse["data_used"] == []
+    # Too vague to prepare ("for 500" of what?): explains how to ask, saves nothing.
+    assert "for you to confirm" in refuse["reply"] and refuse["data_used"] == [] and refuse["actions"] == []
 
 
 def test_assistant_helps_when_it_does_not_understand(client, auth_headers):

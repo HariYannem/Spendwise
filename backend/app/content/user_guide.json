@@ -1,0 +1,198 @@
+{
+  "title": "SpendWise user guide",
+  "subtitle": "A quick guide to recording transactions, planning budgets and understanding your finances.",
+  "start": {
+    "title": "A good place to start",
+    "text": "Add your income and expenses first. SpendWise uses your transactions to build your dashboard, reports, budget progress and spending insights.",
+    "link": { "to": "/transactions", "label": "Go to transactions" }
+  },
+  "sections": [
+    {
+      "id": "transactions",
+      "title": "Record and manage transactions",
+      "link": { "to": "/transactions", "label": "Open transactions" },
+      "paragraphs": [
+        "Select **Add transaction**, choose income or expense, and enter the amount, description, category, date and (optionally) payment method or notes. Review the details and save. You can edit or delete transactions later from the list.",
+        "Use the quick add bar at the top of Transactions to describe a payment in a sentence, such as “paid 450 for lunch yesterday on UPI.” It prefills the transaction details; check them before saving. Category suggestions are also suggestions, so confirm the category is right.",
+        "If receipt scanning is enabled, use **Scan receipt** in the add form. Check the extracted amount, date and category before saving. Availability depends on your app setup.",
+        "Search and filter the transaction list by details such as date, category, payment method or amount to find a specific entry. Select **Reset filters** to see everything again."
+      ],
+      "steps": [
+        {
+          "title": "Add a transaction",
+          "items": [
+            "Open **Transactions** from the menu and select **Add transaction**.",
+            "Choose **Expense** or **Income**.",
+            "Enter the amount, a short description and the date.",
+            "Check the suggested category and change it if it is wrong.",
+            "Optionally add a payment method and notes, then select **Add transaction**."
+          ]
+        },
+        {
+          "title": "Edit or delete a transaction",
+          "items": [
+            "Open **Transactions** and find the entry with search or the filters.",
+            "Select the pencil icon to edit it, or the bin icon to delete it.",
+            "Deleting asks you to confirm and cannot be undone."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dashboard",
+      "title": "Read your dashboard",
+      "link": { "to": "/dashboard", "label": "Open dashboard" },
+      "paragraphs": [
+        "The dashboard summarizes income, expenses and spending by category, alongside recent activity, budget alerts and savings-goal progress. Use the month picker to view another month.",
+        "Insights highlight patterns in recorded data. The month-end forecast is an estimate based on spending patterns, not a guarantee of future expenses."
+      ]
+    },
+    {
+      "id": "budgets",
+      "title": "Set monthly budgets",
+      "link": { "to": "/budgets", "label": "Open budgets" },
+      "paragraphs": [
+        "Create a budget by choosing a month, expense category and limit. SpendWise tracks spending in that category and shows how much is left, including alerts as you approach or exceed the limit.",
+        "**Suggest budgets** uses recent spending to propose limits for your review. **Copy last month** brings forward budgets that do not already exist for the selected month. You can edit or delete budgets at any time.",
+        "Budget status: **On track** means you are below your alert level. **Near limit** means you have reached your alert percentage (80% by default). **Over budget** means you have spent more than the limit."
+      ],
+      "steps": [
+        {
+          "title": "Create a budget",
+          "items": [
+            "Open **Budgets** and pick the month with the month picker.",
+            "Select **New budget**.",
+            "Choose an expense category and enter the monthly limit.",
+            "Set **Warn me at (%)** to choose when you are alerted, then select **Create budget**."
+          ]
+        },
+        {
+          "title": "Copy budgets to a new month",
+          "items": [
+            "Open **Budgets** and use the month picker to choose the new month.",
+            "Select **Copy last month**.",
+            "Budgets from the previous month are copied, except for categories that already have a budget in the new month."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "goals",
+      "title": "Track savings goals",
+      "link": { "to": "/goals", "label": "Open savings goals" },
+      "paragraphs": [
+        "Create a goal with a name and target amount, then use deposit or withdraw to keep its progress up to date. Edit the target or delete the goal from its card.",
+        "Goal progress reflects what you record in SpendWise; it does not move money between bank accounts."
+      ],
+      "steps": [
+        {
+          "title": "Create a savings goal and add money",
+          "items": [
+            "Open **Savings Goals** and select **New goal**.",
+            "Enter a name and target amount. Optionally add what you have already saved and a target date.",
+            "Whenever you put money aside, select **Add money** on the goal card. Use **Withdraw** if you take money out."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "reports",
+      "title": "Explore reports and export data",
+      "link": { "to": "/reports", "label": "Open reports" },
+      "paragraphs": [
+        "Choose a month to see income, expenses, net savings, daily spending, category breakdowns, top expenses, budget performance and a six-month trend.",
+        "Select **Export CSV** to download that month’s transaction data. Reports reflect transactions recorded in SpendWise."
+      ],
+      "steps": [
+        {
+          "title": "Export a month to CSV",
+          "items": [
+            "Open **Reports** and choose the month.",
+            "Select **Export CSV**.",
+            "Open the downloaded file in Excel or Google Sheets."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "assistant",
+      "title": "Ask the assistant",
+      "link": { "to": "/assistant", "label": "Open assistant" },
+      "paragraphs": [
+        "Ask questions such as “How much did I spend on food last month?”, “Am I on track with my budgets?” or “Where can I cut down costs?” The assistant can answer using your SpendWise data and show which data it used.",
+        "You can also ask how to use SpendWise, such as “How do I copy budgets to next month?” The assistant answers from this user guide and links to the right section.",
+        "The assistant is read-only: it cannot add, edit or delete transactions, budgets or goals. If it is unavailable, you can still manage and review your finances on the other pages."
+      ]
+    },
+    {
+      "id": "settings",
+      "title": "Manage your profile and categories",
+      "link": { "to": "/settings", "label": "Open settings" },
+      "paragraphs": [
+        "Settings lets you update your name, preferred currency, password and categories. Changing preferred currency changes how amounts are displayed; it does not convert amounts already recorded.",
+        "Choose categories consistently so your budgets and spending breakdowns remain useful. Check the category when adding a transaction, especially when using an automatic suggestion."
+      ],
+      "steps": [
+        {
+          "title": "Change your currency or password",
+          "items": [
+            "Open **Settings**.",
+            "To change currency, pick it under Profile and select **Save profile**.",
+            "To change your password, enter your current password and a new one (at least 8 characters with a letter and a number), then select **Change password**."
+          ]
+        }
+      ]
+    }
+  ],
+  "faqs": [
+    {
+      "id": "delete-category",
+      "section": "settings",
+      "question": "Why can't I delete a category?",
+      "answer": "Default categories can't be deleted. Your own categories can be deleted only when no transactions use them, so move those transactions to another category first."
+    },
+    {
+      "id": "budget-colours",
+      "section": "budgets",
+      "question": "What do the budget statuses and colours mean?",
+      "answer": "On track means you are below your alert level. Near limit means you have reached your alert percentage (80% by default). Over budget means you have spent more than the limit."
+    },
+    {
+      "id": "currency-convert",
+      "section": "settings",
+      "question": "Does changing my currency convert my amounts?",
+      "answer": "No. Changing your preferred currency only changes how amounts are displayed. The amounts you recorded stay the same."
+    },
+    {
+      "id": "privacy",
+      "section": "settings",
+      "question": "Can other people see my data?",
+      "answer": "No. Every transaction, budget and goal belongs to your account only, and other users can never see it."
+    },
+    {
+      "id": "export-data",
+      "section": "reports",
+      "question": "How do I get my data out of SpendWise?",
+      "answer": "Open Reports, choose a month and select Export CSV. The file opens in Excel or Google Sheets."
+    },
+    {
+      "id": "forecast-accuracy",
+      "section": "dashboard",
+      "question": "How accurate is the month-end forecast?",
+      "answer": "It is an estimate based on your spending so far and your usual patterns, not a guarantee. Missing or incorrect transactions make it less accurate."
+    },
+    {
+      "id": "assistant-changes",
+      "section": "assistant",
+      "question": "Can the assistant add or change my transactions?",
+      "answer": "No. The assistant is read-only. Use the Transactions, Budgets or Savings Goals pages to make changes."
+    },
+    {
+      "id": "goal-money",
+      "section": "goals",
+      "question": "Does a savings goal move real money?",
+      "answer": "No. Goal progress only reflects what you record in SpendWise. It does not move money between bank accounts."
+    }
+  ],
+  "closing_tip": "Keep transactions up to date and review automatically filled details. Forecasts and insights are based on what has been recorded, so missing or incorrect entries can affect them."
+}
