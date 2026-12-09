@@ -26,3 +26,9 @@ npm-debug.log*
 .idea/
 .DS_Store
 Thumbs.db
+
+# Stress test output
+backend/loadtests/results/
+
+# TypeScript build cache
+*.tsbuildinfo

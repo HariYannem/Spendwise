@@ -1,0 +1,52 @@
+## SpendWise application architecture
+
+```mermaid
+flowchart LR
+    U[User] --> B[Web browser]
+    B --> FE[React and TypeScript frontend]
+    FE -->|HTTPS / JSON| API[FastAPI application]
+
+    subgraph APP[Application server]
+        API --> AUTH[Authentication and validation]
+        AUTH --> ROUTES[API routes]
+        ROUTES --> TX[Transactions]
+        ROUTES --> FIN[Budgets, goals, dashboard and reports]
+        ROUTES --> AI[Assistant, insights and forecasts]
+        TX --> ORM[Business services and SQLAlchemy ORM]
+        FIN --> ORM
+        AI --> ORM
+    end
+
+    subgraph WORKERS[Production deployment]
+        W1[Uvicorn worker 1]
+        W2[Uvicorn worker 2]
+        WN[Additional workers]
+    end
+    API -. served by .-> WORKERS
+    W1 --> P1[Worker 1 database pool]
+    W2 --> P2[Worker 2 database pool]
+    WN --> PN[Worker N database pool]
+
+    P1 --> DB[(PostgreSQL)]
+    P2 --> DB
+    PN --> DB
+    MIG[Alembic migrations] --> DB
+    TX -. optional receipt scanning .-> LLM[Ollama locally or Anthropic]
+```
+
+## Stress-test failure path
+
+```mermaid
+flowchart TD
+    LOAD[Many simultaneous POST requests] --> WORKERS[Uvicorn workers with synchronous handlers]
+    WORKERS --> POOL[Each worker requests a PostgreSQL connection]
+    POOL -->|All available connections are busy| QUEUE[Requests wait for a connection]
+    QUEUE -->|Pool wait expires| ERROR[Requests fail with a connection timeout]
+    QUEUE -. possible, needs profiling .-> THREADS[Sync request threads may become saturated]
+    THREADS -. if confirmed .-> JAM[Server responsiveness may collapse]
+    COMMIT[Database commit succeeds, response is lost] --> RETRY[Client retries request]
+    RETRY --> IDEMPOTENCY[Idempotency key and unique constraint]
+    IDEMPOTENCY --> EXISTING[Return existing transaction; avoid duplicate]
+```
+
+Solid arrows represent the principal request/data flow. Dashed arrows represent a possible overload effect that requires profiling to confirm.

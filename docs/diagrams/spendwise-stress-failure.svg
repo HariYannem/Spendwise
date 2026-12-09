@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="780" viewBox="0 0 1300 780" role="img" aria-labelledby="title description">
+  <title id="title">SpendWise stress-test failure path</title>
+  <desc id="description">A diagram showing how simultaneous transaction requests can exhaust per-worker PostgreSQL connection pools, queue requests, cause timeouts, and potentially contribute to sync thread saturation. It also shows ambiguous commit outcomes and idempotency protection.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#64748b"/>
+    </marker>
+    <marker id="redArrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#dc2626"/>
+    </marker>
+    <style>
+      text { font-family: Inter, Segoe UI, Arial, sans-serif; fill: #0f172a; }
+      .title { font-size: 29px; font-weight: 700; }
+      .subtitle { font-size: 15px; fill: #475569; }
+      .label { font-size: 16px; font-weight: 700; }
+      .small { font-size: 13px; fill: #475569; }
+      .box { stroke-width: 2; rx: 14; }
+      .edge { stroke: #64748b; stroke-width: 2.5; fill: none; marker-end: url(#arrow); }
+      .risk { stroke: #dc2626; stroke-width: 2.5; fill: none; marker-end: url(#redArrow); }
+      .dashed { stroke-dasharray: 8 7; }
+    </style>
+  </defs>
+  <rect width="1300" height="780" fill="#ffffff"/>
+  <text x="55" y="58" class="title">Stress-test failure path</text>
+  <text x="55" y="87" class="subtitle">Observed direct issue: database connection timeouts. Thread-pool starvation was a hypothesis to verify.</text>
+
+  <rect x="65" y="160" width="220" height="96" class="box" fill="#eff6ff" stroke="#60a5fa"/>
+  <text x="175" y="199" text-anchor="middle" class="label">Concurrent users</text>
+  <text x="175" y="226" text-anchor="middle" class="small">POST transaction requests</text>
+
+  <rect x="380" y="160" width="220" height="96" class="box" fill="#f1f5f9" stroke="#94a3b8"/>
+  <text x="490" y="199" text-anchor="middle" class="label">Uvicorn workers</text>
+  <text x="490" y="226" text-anchor="middle" class="small">Sync routes / dependencies</text>
+
+  <rect x="695" y="160" width="245" height="96" class="box" fill="#ecfdf5" stroke="#34d399"/>
+  <text x="817" y="199" text-anchor="middle" class="label">Per-worker DB pools</text>
+  <text x="817" y="226" text-anchor="middle" class="small">5 pooled + up to 5 overflow*</text>
+
+  <rect x="1030" y="160" width="220" height="96" class="box" fill="#fff7ed" stroke="#fb923c"/>
+  <text x="1140" y="199" text-anchor="middle" class="label">PostgreSQL</text>
+  <text x="1140" y="226" text-anchor="middle" class="small">Finite connection capacity</text>
+
+  <path d="M285 208H380" class="edge"/>
+  <path d="M600 208H695" class="edge"/>
+  <path d="M940 208H1030" class="edge"/>
+
+  <rect x="690" y="340" width="255" height="94" class="box" fill="#fff7ed" stroke="#fb923c"/>
+  <text x="817" y="377" text-anchor="middle" class="label">Pool fully occupied</text>
+  <text x="817" y="404" text-anchor="middle" class="small">New requests must wait</text>
+  <path d="M817 256V340" class="risk"/>
+
+  <rect x="360" y="495" width="245" height="94" class="box" fill="#fef2f2" stroke="#f87171"/>
+  <text x="482" y="532" text-anchor="middle" class="label">Pool wait expires</text>
+  <text x="482" y="559" text-anchor="middle" class="small">Request returns an error</text>
+  <path d="M690 387H482V495" class="risk"/>
+
+  <rect x="690" y="495" width="255" height="94" class="box" fill="#fef2f2" stroke="#f87171"/>
+  <text x="817" y="532" text-anchor="middle" class="label">Possible thread saturation</text>
+  <text x="817" y="559" text-anchor="middle" class="small">Investigate with profiling</text>
+  <path d="M817 434V495" class="risk dashed"/>
+
+  <rect x="1030" y="495" width="220" height="94" class="box" fill="#fef2f2" stroke="#f87171"/>
+  <text x="1140" y="532" text-anchor="middle" class="label">Reduced responsiveness</text>
+  <text x="1140" y="559" text-anchor="middle" class="small">Possible under overload</text>
+  <path d="M945 542H1030" class="risk dashed"/>
+
+  <rect x="65" y="645" width="480" height="90" class="box" fill="#fef2f2" stroke="#f87171"/>
+  <text x="305" y="680" text-anchor="middle" class="label">Ambiguous save outcome</text>
+  <text x="305" y="707" text-anchor="middle" class="small">Commit may succeed even if client loses response</text>
+
+  <rect x="690" y="645" width="560" height="90" class="box" fill="#ecfdf5" stroke="#34d399"/>
+  <text x="970" y="680" text-anchor="middle" class="label">Idempotency key + unique DB constraint</text>
+  <text x="970" y="707" text-anchor="middle" class="small">Retry returns the saved transaction instead of creating a duplicate</text>
+  <path d="M545 690H690" class="edge"/>
+
+  <text x="65" y="125" class="small">Solid arrows: request flow / implemented protection</text>
+  <text x="420" y="125" class="small">Red dashed arrows: suspected or indirect effect, needs measurement</text>
+  <text x="65" y="760" class="small">* Pool values are defaults and apply per worker; total connections also include other app instances and services.</text>
+</svg>

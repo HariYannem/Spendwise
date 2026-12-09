@@ -1,0 +1,46 @@
+## Proposed SpendWise production architecture
+
+```mermaid
+flowchart LR
+    USERS[Users] --> WEB[React frontend]
+    WEB -->|HTTPS / JSON| LB[Load balancer or reverse proxy]
+
+    subgraph APP[Stateless application tier]
+        LB --> A1[FastAPI instance A]
+        LB --> A2[FastAPI instance B]
+        A1 --> W1[Uvicorn workers\nNo reload in production]
+        A2 --> W2[Uvicorn workers\nNo reload in production]
+        W1 --> POOL1[Small bounded SQLAlchemy pool\nper worker]
+        W2 --> POOL2[Small bounded SQLAlchemy pool\nper worker]
+        W1 --> IDEM[Transaction idempotency\nkey on create requests]
+        W2 --> IDEM
+    end
+
+    POOL1 -->|PostgreSQL protocol| POOLER[Optional PgBouncer or managed DB pooler]
+    POOL2 -->|PostgreSQL protocol| POOLER
+    POOLER --> DB[(PostgreSQL primary)]
+    IDEM --> DB
+    DB --- UNIQUE[Unique per-user idempotency constraint]
+
+    MIG[Deployment job\nRun Alembic migrations once] --> DB
+    APP --> METRICS[Logs, traces, request latency,\nerrors and pool metrics]
+    DB --> DBMETRICS[DB connections, slow queries,\nCPU, storage and backups]
+
+    LOAD[Separate load generator] -. staging only .-> LB
+    DB -. measured read bottleneck only .-> REPLICA[(Optional read replica)]
+```
+
+### Connection-budget rule
+
+Without a pooler, estimate the application's possible database connections as:
+
+`application instances × workers per instance × (pool size + max overflow)`
+
+Keep the result below the database connection limit, leaving room for migrations,
+administration, and other services. A pooler can reduce direct PostgreSQL
+connections by multiplexing client connections, but it does not add database
+compute capacity and must be configured for the chosen database/provider.
+
+The read replica is an optional later step only if measurements show read queries
+are the bottleneck. Transaction writes and financial totals continue to use the
+primary database.
