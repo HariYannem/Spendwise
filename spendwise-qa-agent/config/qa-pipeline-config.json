@@ -1,0 +1,56 @@
+{
+  "description": "How the CI/CD integration selects, runs and judges tests for each repository event. Read by agent/cicd/adapter.mjs. Quality gate thresholds live in quality-gates.json.",
+  "defaultBranch": "main",
+  "events": {
+    "push":         { "scope": "impacted", "projects": ["api", "chromium"], "smoke": true },
+    "pull_request": { "scope": "impacted", "projects": ["api", "chromium"], "smoke": true },
+    "merge":        { "scope": "full",     "projects": ["api", "chromium", "firefox", "webkit"], "smoke": true, "releaseReadiness": true },
+    "schedule":     { "scope": "full",     "projects": ["api", "chromium", "firefox", "webkit"], "smoke": true, "releaseReadiness": true },
+    "manual":       { "scope": "impacted", "projects": ["api", "chromium"], "smoke": true },
+    "local":        { "scope": "impacted", "projects": ["api", "chromium"], "smoke": true }
+  },
+  "changeDetection": {
+    "broadenToFullRegressionWhen": ["UNKNOWN CHANGE", "dependency change", "platform change", "feature without requirement spec"],
+    "testPaths": ["^backend/tests/", "^spendwise-qa-agent/automation/", "^spendwise-qa-agent/test-cases/", "\\.(test|spec)\\.[jt]sx?$"],
+    "configPaths": ["^\\.github/", "^spendwise-qa-agent/(config|pipelines)/", "(^|/)\\.env\\.example$", "(^|/)(package(-lock)?\\.json|requirements[^/]*\\.txt|alembic\\.ini|vite\\.config\\.[jt]s|tsconfig[^/]*\\.json|tailwind\\.config\\.[jt]s|\\.gitignore)$"],
+    "docPaths": ["\\.md$", "^docs/", "\\.(png|jpe?g|svg|docx|pdf)$"],
+    "bugFixPattern": "\\b(fix(e[sd])?|bug|hotfix|patch|regression|issue #?\\d+)\\b",
+    "refactorPattern": "\\b(refactor(ing)?|clean ?up|rename|restructure|tidy)\\b"
+  },
+  "execution": {
+    "stopAfterCriticalSmokeFailure": false,
+    "maxRetries": 2,
+    "globalTimeoutMinutes": 30,
+    "healthCheckRetries": 3,
+    "healthCheckIntervalMs": 5000
+  },
+  "validation": {
+    "failOnHandwrittenTypeErrors": true,
+    "quarantineInvalidGeneratedTests": true,
+    "generatedTestDirs": ["automation/tests/generated/"],
+    "forbiddenInGeneratedTests": [
+      { "pattern": "child_process|\\bexecSync\\b|\\bspawn\\(", "reason": "runs shell commands" },
+      { "pattern": "\\beval\\s*\\(|new\\s+Function\\s*\\(", "reason": "dynamic code execution" },
+      { "pattern": "\\brequire\\s*\\(", "reason": "unvetted module loading" },
+      { "pattern": "process\\.env\\.(?!QA_)", "reason": "reads non-QA environment variables (possible credentials)" },
+      { "pattern": "\\b(writeFile|appendFile|rmSync|unlink|rmdir|mkdirSync)\\b", "reason": "writes or deletes files" },
+      { "pattern": "https?://(?!localhost|127\\.0\\.0\\.1)", "reason": "calls a host outside the test environment" },
+      { "pattern": "\\.only\\s*\\(", "reason": "test.only would silently skip the rest of the suite" },
+      { "pattern": "(api[_-]?key|secret|password)\\s*[:=]\\s*[\"'][^\"']{6,}", "reason": "hard-coded credential" }
+    ]
+  },
+  "ai": {
+    "enabled": "auto",
+    "purpose": "Suspected root-cause hypotheses for failed tests. Never decides pass/fail, never writes code that is executed.",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "maxFailuresAnalyzed": 10,
+    "timeoutMs": 60000,
+    "onUnavailable": "fallback-to-rules"
+  },
+  "outcome": {
+    "failPipelineOn": ["FAIL", "BLOCKED"],
+    "requiresReviewIsFailure": false
+  },
+  "artifacts": { "retentionDays": 14 }
+}

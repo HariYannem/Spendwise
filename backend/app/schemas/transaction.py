@@ -34,6 +34,20 @@ OptionalNotes = Annotated[
 OptionalPaymentMethod = Annotated[PaymentMethod | None, BeforeValidator(_blank_to_none)]
 
 
+MAX_TAGS_PER_TRANSACTION = 10
+TagIds = Annotated[list[uuid.UUID], Field(max_length=MAX_TAGS_PER_TRANSACTION)]
+
+
+class TagBrief(BaseModel):
+    """A tag as shown on a transaction."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    name: str
+    color: str
+
+
 class TransactionCreate(BaseModel):
     category_id: uuid.UUID
     description: Description
@@ -42,6 +56,7 @@ class TransactionCreate(BaseModel):
     transaction_date: TxDate
     payment_method: OptionalPaymentMethod = None
     notes: OptionalNotes = None
+    tag_ids: TagIds = Field(default_factory=list)
 
 
 class TransactionUpdate(BaseModel):
@@ -54,6 +69,8 @@ class TransactionUpdate(BaseModel):
     transaction_date: TxDate | None = None
     payment_method: OptionalPaymentMethod = None
     notes: OptionalNotes = None
+    # When present, replaces the transaction's tags ([] removes them all).
+    tag_ids: TagIds | None = None
 
 
 class TransactionRead(BaseModel):
@@ -68,6 +85,7 @@ class TransactionRead(BaseModel):
     transaction_date: date
     payment_method: PaymentMethod | None
     notes: str | None
+    tags: list[TagBrief] = Field(default_factory=list)
     created_at: datetime
     updated_at: datetime
 

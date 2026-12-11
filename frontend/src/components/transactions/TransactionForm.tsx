@@ -4,20 +4,24 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { aiApi } from "../../api/ai";
 import { getErrorMessage } from "../../api/client";
+import { tagsApi } from "../../api/tags";
 import { useAiStatus } from "../../hooks/useAiStatus";
 import { useDebounce } from "../../hooks/useDebounce";
+import { tagKey } from "../../hooks/useTags";
 import {
   PAYMENT_METHOD_LABELS,
   type Category,
   type CategorySuggestion,
   type ParsedTransaction,
   type PaymentMethod,
+  type TagBrief,
   type Transaction,
   type TransactionPayload,
 } from "../../types";
 import { todayISO } from "../../utils/dates";
 import { ErrorAlert } from "../common/Feedback";
 import { Icon } from "../common/Icon";
+import { TagPicker, type PickedTag } from "../tags/TagPicker";
 
 // Amounts stay strings end-to-end; the backend parses them into Decimal.
 export const amountSchema = z
@@ -43,7 +47,32 @@ const RECEIPT_PDF = "application/pdf";
 const AMOUNT_RE = /^\d{1,10}(\.\d{1,2})?$/;
 // A description worth reading for details: a number, a payment method or a date word.
 const DETAILS_RE =
-  /\d|\b(upi|g ?pay|google pay|phone ?pe|bhim|paytm|cash|card|cc|net ?banking|neft|imps|rtgs|wallet|amazon pay|cheque|yesterday|today|ago|last (mon|tues|wednes|thurs|fri|satur|sun)day)\b/i;
+  /\d|#[\p{L}\p{N}_]|\b(upi|g ?pay|google pay|phone ?pe|bhim|paytm|cash|card|cc|net ?banking|neft|imps|rtgs|wallet|amazon pay|cheque|yesterday|today|ago|last (mon|tues|wednes|thurs|fri|satur|sun)day)\b/iu;
+
+const HASHTAG_RE = /(^|[^\p{L}\p{N}_&])#[\p{L}\p{N}_&'-]{1,40}/gu;
+
+/** Turn new tag names into real tags; a name someone else just created is matched instead. */
+async function saveNewTags(picked: PickedTag[]): Promise<PickedTag[]> {
+  if (picked.every((t) => t.id)) return picked;
+  let existing: TagBrief[] | null = null;
+  const out: PickedTag[] = [];
+  for (const t of picked) {
+    if (t.id) {
+      out.push(t);
+      continue;
+    }
+    try {
+      const created = await tagsApi.create({ name: t.name });
+      out.push({ id: created.id, name: created.name, color: created.color });
+    } catch (err) {
+      existing ??= await tagsApi.list();
+      const match = existing.find((e) => tagKey(e.name) === tagKey(t.name));
+      if (!match) throw err;
+      out.push({ id: match.id, name: match.name, color: match.color });
+    }
+  }
+  return out;
+}
 
 const FIELD_LABELS: Record<string, string> = { amount: "amount", date: "date", category: "category" };
 
@@ -54,11 +83,35 @@ interface TransactionFormProps {
   prefill?: ParsedTransaction | null;
   onSubmit: (payload: TransactionPayload, idempotencyKey?: string) => Promise<void>;
   onCancel: () => void;
+  /** The user's tags, offered in the tag picker. */
+  tags?: TagBrief[];
+  /** Called after new tags were created while saving, so lists can refresh. */
+  onTagsCreated?: () => void;
 }
 
-export function TransactionForm({ categories, initial, prefill, onSubmit, onCancel }: TransactionFormProps) {
+export function TransactionForm({
+  categories,
+  initial,
+  prefill,
+  onSubmit,
+  onCancel,
+  tags: allTags = [],
+  onTagsCreated,
+}: TransactionFormProps) {
   const [error, setError] = useState<string | null>(null);
   const idempotency = useRef<{ payload: string; key: string } | null>(null);
+  const [pickedTags, setPickedTags] = useState<PickedTag[]>(
+    () =>
+      initial?.tags.map((t) => ({ id: t.id, name: t.name, color: t.color })) ??
+      prefill?.tags?.map((t) => ({ id: t.id, name: t.name, color: t.color })) ??
+      [],
+  );
+  // #tags typed into the description become picked tags (see the description reader below).
+  const addParsedTags = (found: PickedTag[]) =>
+    setPickedTags((current) => {
+      const keys = new Set(current.map((t) => tagKey(t.name)));
+      return [...current, ...found.filter((t) => !keys.has(tagKey(t.name)))].slice(0, 10);
+    });
   const ai = useAiStatus();
   const isNew = !initial;
   const prefillCategory =
@@ -151,6 +204,11 @@ export function TransactionForm({ categories, initial, prefill, onSubmit, onCanc
       .then((parsed) => {
         if (cancelled || getValues("description").trim() !== debouncedDescription) return;
         const opts = { shouldValidate: true, shouldDirty: true };
+        if (parsed.tags?.length) {
+          addParsedTags(parsed.tags.map((t) => ({ id: t.id, name: t.name, color: t.color })));
+          const withoutTags = debouncedDescription.replace(HASHTAG_RE, "$1").replace(/\s+/g, " ").trim();
+          if (withoutTags) setValue("description", withoutTags, opts);
+        }
         const filled: Filled[] = [];
         // A box is ours to (re)fill if it's empty/default or still holds what we put there.
         const ours = (field: Filled, current: string, empty: string) =>
@@ -256,6 +314,11 @@ export function TransactionForm({ categories, initial, prefill, onSubmit, onCanc
   const submit = async (values: FormValues) => {
     setError(null);
     try {
+      const savedTags = await saveNewTags(pickedTags);
+      if (savedTags.some((t, i) => t.id !== pickedTags[i]?.id)) {
+        setPickedTags(savedTags);
+        onTagsCreated?.();
+      }
       const payload: TransactionPayload = {
         transaction_type: values.transaction_type,
         amount: values.amount,
@@ -264,6 +327,7 @@ export function TransactionForm({ categories, initial, prefill, onSubmit, onCanc
         transaction_date: values.transaction_date,
         payment_method: (values.payment_method || null) as PaymentMethod | null,
         notes: values.notes.trim() || null,
+        tag_ids: savedTags.map((t) => t.id as string),
       };
       let idempotencyKey: string | undefined;
       if (isNew) {
@@ -412,6 +476,14 @@ export function TransactionForm({ categories, initial, prefill, onSubmit, onCanc
             ))}
           </select>
         </div>
+      </div>
+
+      <div>
+        <span className="label">Tags (optional)</span>
+        <TagPicker allTags={allTags} value={pickedTags} onChange={setPickedTags} />
+        <p className="mt-1 text-xs text-slate-500">
+          Group spending across categories, like a trip or an event. Tip: type #goa-trip in the description.
+        </p>
       </div>
 
       <div>

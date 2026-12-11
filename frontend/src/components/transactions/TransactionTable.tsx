@@ -2,6 +2,7 @@ import { PAYMENT_METHOD_LABELS, type Transaction, type TransactionFilters } from
 import { formatDate } from "../../utils/dates";
 import { CategoryDot } from "../common/CategoryDot";
 import { Icon } from "../common/Icon";
+import { TagChip } from "../tags/TagChip";
 import { TransactionAmount } from "../dashboard/RecentTransactions";
 
 interface Props {
@@ -12,6 +13,8 @@ interface Props {
   onSort: (column: NonNullable<TransactionFilters["sort_by"]>) => void;
   onEdit: (tx: Transaction) => void;
   onDelete: (tx: Transaction) => void;
+  /** Clicking a tag chip filters the list by that tag. */
+  onTagClick?: (tagId: string) => void;
 }
 
 function SortHeader({
@@ -40,7 +43,7 @@ function SortHeader({
   );
 }
 
-export function TransactionTable({ items, format, sortBy, sortOrder, onSort, onEdit, onDelete }: Props) {
+export function TransactionTable({ items, format, sortBy, sortOrder, onSort, onEdit, onDelete, onTagClick }: Props) {
   return (
     <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
       <table className="min-w-full divide-y divide-slate-200 text-sm">
@@ -61,6 +64,25 @@ export function TransactionTable({ items, format, sortBy, sortOrder, onSort, onE
               <td className="max-w-xs px-4 py-3">
                 <p className="truncate font-medium text-slate-900">{tx.description}</p>
                 {tx.notes && <p className="truncate text-xs text-slate-500">{tx.notes}</p>}
+                {tx.tags.length > 0 && (
+                  <div className="mt-1 flex flex-wrap gap-1">
+                    {tx.tags.map((t) =>
+                      onTagClick ? (
+                        <button
+                          key={t.id}
+                          type="button"
+                          className="rounded-full focus-visible:ring-2 focus-visible:ring-brand-600"
+                          onClick={() => onTagClick(t.id)}
+                          title={`Show transactions tagged ${t.name}`}
+                        >
+                          <TagChip name={t.name} color={t.color} />
+                        </button>
+                      ) : (
+                        <TagChip key={t.id} name={t.name} color={t.color} />
+                      ),
+                    )}
+                  </div>
+                )}
               </td>
               <td className="px-4 py-3">
                 <span className="inline-flex items-center gap-2 whitespace-nowrap">

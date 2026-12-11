@@ -1,4 +1,4 @@
-import { PAYMENT_METHOD_LABELS, type Category, type TransactionFilters } from "../../types";
+import { PAYMENT_METHOD_LABELS, type Category, type Tag, type TransactionFilters } from "../../types";
 import { Icon } from "../common/Icon";
 
 interface Props {
@@ -8,9 +8,10 @@ interface Props {
   onChange: (patch: Partial<TransactionFilters>) => void;
   onReset: () => void;
   categories: Category[];
+  tags?: Tag[];
 }
 
-export function TransactionFiltersBar({ filters, searchText, onSearchChange, onChange, onReset, categories }: Props) {
+export function TransactionFiltersBar({ filters, searchText, onSearchChange, onChange, onReset, categories, tags = [] }: Props) {
   const visibleCategories = filters.transaction_type
     ? categories.filter((c) => c.transaction_type === filters.transaction_type)
     : categories;
@@ -50,6 +51,19 @@ export function TransactionFiltersBar({ filters, searchText, onSearchChange, onC
             <option key={c.id} value={c.id}>
               {c.name}
               {filters.transaction_type ? "" : ` (${c.transaction_type})`}
+            </option>
+          ))}
+        </select>
+        <select
+          className="input md:w-44"
+          value={filters.tag_id ?? ""}
+          onChange={(e) => onChange({ tag_id: e.target.value })}
+          aria-label="Tag"
+        >
+          <option value="">All tags</option>
+          {tags.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.is_trip ? `✈ ${t.name}` : `# ${t.name}`}
             </option>
           ))}
         </select>

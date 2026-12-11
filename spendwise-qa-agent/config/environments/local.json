@@ -1,0 +1,12 @@
+{
+  "name": "local",
+  "description": "Developer machine: backend on :8000 (uvicorn), frontend on :5173 (Vite), local PostgreSQL.",
+  "baseUrl": "http://localhost:5173",
+  "apiUrl": "http://localhost:8000/api",
+  "healthUrl": "http://localhost:8000/api/health",
+  "allowDataCleanup": true,
+  "databaseUrlEnv": "QA_DATABASE_URL",
+  "databaseUrlFromBackendEnv": "../backend/.env",
+  "testUserEmailPrefix": "qa_agent_",
+  "isProduction": false
+}

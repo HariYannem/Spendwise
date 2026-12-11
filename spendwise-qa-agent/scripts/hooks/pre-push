@@ -1,0 +1,10 @@
+#!/bin/sh
+# Optional local hook: run the QA agent's impact analysis and smoke tests before pushing.
+# Install: npm --prefix spendwise-qa-agent run hooks:install   Skip once: git push --no-verify
+# Needs the app running locally (backend :8000, frontend :5173); if it is down the run is BLOCKED
+# and the push is stopped. Set QA_PRE_PUSH=off to disable without uninstalling.
+[ "${QA_PRE_PUSH:-on}" = "off" ] && exit 0
+cd "$(git rev-parse --show-toplevel)/spendwise-qa-agent" || exit 0
+[ -d node_modules ] || { echo "spendwise-qa-agent: node_modules missing, skipping pre-push QA"; exit 0; }
+echo "spendwise-qa-agent: pre-push smoke run (QA_PRE_PUSH=off to skip)"
+QA_AI=off node agent/cicd/adapter.mjs --event local --mode smoke --output-dir reports/ci/pre-push

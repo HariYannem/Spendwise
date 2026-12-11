@@ -1,0 +1,316 @@
+{
+  "featureId": "TAG",
+  "generatedAt": "2026-12-11T02:04:19.155Z",
+  "cases": [
+    {
+      "Test Case ID": "TC-TAG-INT-SUMMARY",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "Trip summary figures",
+      "Description": "Summary of a 12-day trip with a 40,000 budget and 4 tagged expenses; rent in the same dates is untagged.",
+      "Requirement IDs": [
+        "TAG-R07"
+      ],
+      "Preconditions": [
+        "Goa trip 2026-12-19..30, budget 40000",
+        "Tagged: Travel 9859, Travel 9805, Food 2400, Transport 1500",
+        "Untagged: Housing 22000 on 2026-12-20"
+      ],
+      "Test Data": "{}",
+      "Steps": [
+        "GET /api/tags/{id}/summary"
+      ],
+      "Expected Result": "total_spent 23564.00; expense_count 4; days 12; per_day 1963.67; budget_remaining 16436.00; budget_percent 58.9; categories Travel 19664.00 (83.4%), Food & Dining 2400.00, Transportation 1500.00; top expense is the flight.",
+      "Actual Result": "",
+      "Priority": "P1",
+      "Severity": "Critical",
+      "Test Type": "Integration, Functional, Data Validation",
+      "Tags": [
+        "@integration",
+        "@api",
+        "@critical",
+        "@smoke",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-trips.api.spec.ts > trip summary figures",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-INT-CANDIDATES",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "Candidates from trip dates",
+      "Description": "Only untagged expenses inside the dates; the first and last day are included; income excluded; rent unticked.",
+      "Requirement IDs": [
+        "TAG-R08"
+      ],
+      "Preconditions": [
+        "Trip 2026-12-19..30"
+      ],
+      "Test Data": "{\"inside\":[\"2026-12-19 cab\",\"2026-12-30 dinner\",\"2026-12-20 rent\"],\"outside\":[\"2026-12-18 lunch\",\"2026-12-31 party\"],\"income\":[\"2026-12-20 salary\"]}",
+      "Steps": [
+        "GET /api/tags/{id}/candidates"
+      ],
+      "Expected Result": "Exactly cab, rent, dinner (date order); cab and dinner suggested=true, rent suggested=false.",
+      "Actual Result": "",
+      "Priority": "P1",
+      "Severity": "High",
+      "Test Type": "Integration, Functional, Boundary Value",
+      "Tags": [
+        "@integration",
+        "@api",
+        "@functional",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-trips.api.spec.ts > candidates from trip dates",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-INT-BULK",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "Bulk tag and untag",
+      "Description": "Adding twice is a no-op; removing updates counts.",
+      "Requirement IDs": [
+        "TAG-R09"
+      ],
+      "Preconditions": [
+        "A trip and 2 expenses"
+      ],
+      "Test Data": "{}",
+      "Steps": [
+        "POST add [a, b]",
+        "POST add [a], remove [b]"
+      ],
+      "Expected Result": "{added 2, removed 0, count 2} then {added 0, removed 1, count 1}.",
+      "Actual Result": "",
+      "Priority": "P1",
+      "Severity": "High",
+      "Test Type": "Integration, Functional, API",
+      "Tags": [
+        "@integration",
+        "@api",
+        "@functional",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-trips.api.spec.ts > bulk tag and untag",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-INT-QUICK-ADD",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "Quick add reads #tags",
+      "Description": "An existing tag is matched by name, an unknown one is offered as new, and both leave the description.",
+      "Requirement IDs": [
+        "TAG-R10"
+      ],
+      "Preconditions": [
+        "Tag 'Goa trip' exists"
+      ],
+      "Test Data": "{\"text\":\"paid 2000 for dinner at Fisherman's Wharf #goa-trip #Family\"}",
+      "Steps": [
+        "POST /api/ai/parse with the text"
+      ],
+      "Expected Result": "amount 2000.00; description without '#' or 'goa'; tags = [Goa trip (with id), Family (id null)].",
+      "Actual Result": "",
+      "Priority": "P2",
+      "Severity": "Medium",
+      "Test Type": "Integration, Functional, Positive",
+      "Tags": [
+        "@integration",
+        "@api",
+        "@functional",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-integration.api.spec.ts > quick add reads hashtags",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-INT-ASSISTANT-COST",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "Assistant answers a trip's cost from its tag",
+      "Description": "The flight never mentions Goa but is tagged, so it counts.",
+      "Requirement IDs": [
+        "TAG-R11"
+      ],
+      "Preconditions": [
+        "Goa trip data as in the summary test"
+      ],
+      "Test Data": "{\"question\":\"How much did my Goa trip cost?\"}",
+      "Steps": [
+        "POST /api/ai/chat with the question"
+      ],
+      "Expected Result": "Reply contains INR 23,564.00, '4 expenses', '12 days', 'Travel INR 19,664.00' and 'INR 16,436.00 under your INR 40,000.00 budget'; data_used[0].tool = tag_summary.",
+      "Actual Result": "",
+      "Priority": "P1",
+      "Severity": "High",
+      "Test Type": "Integration, Functional, Positive",
+      "Tags": [
+        "@integration",
+        "@api",
+        "@critical",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-integration.api.spec.ts > assistant answers a trip's cost from its tag",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-INT-ASSISTANT-DETAIL",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "Assistant gives trip breakdown and biggest expenses",
+      "Description": "Breakdown and largest-expense questions about a trip.",
+      "Requirement IDs": [
+        "TAG-R11"
+      ],
+      "Preconditions": [
+        "Goa trip data"
+      ],
+      "Test Data": "{\"questions\":[\"What did I spend most on during the Goa trip?\",\"What were my biggest expenses on the goa trip?\"]}",
+      "Steps": [
+        "Ask both questions"
+      ],
+      "Expected Result": "First reply lists '- Travel: INR 19,664.00 (83.4%)'; second lists the flight before the hotel.",
+      "Actual Result": "",
+      "Priority": "P2",
+      "Severity": "Medium",
+      "Test Type": "Integration, Functional",
+      "Tags": [
+        "@integration",
+        "@api",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-integration.api.spec.ts > assistant gives trip breakdown and biggest expenses",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-INT-ASSISTANT-COMPARE",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "Assistant compares two trips",
+      "Description": "Goa (23,564) vs Kerala (3,564).",
+      "Requirement IDs": [
+        "TAG-R11"
+      ],
+      "Preconditions": [
+        "Goa trip data; Kerala trip with one 3564.00 expense"
+      ],
+      "Test Data": "{\"question\":\"Compare my Goa trip with my Kerala trip\"}",
+      "Steps": [
+        "Ask the question"
+      ],
+      "Expected Result": "Reply has both totals and 'cost INR 20,000.00 more than'.",
+      "Actual Result": "",
+      "Priority": "P2",
+      "Severity": "Medium",
+      "Test Type": "Integration, Functional",
+      "Tags": [
+        "@integration",
+        "@api",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-integration.api.spec.ts > assistant compares two trips",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-INT-ASSISTANT-SAFETY",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "Assistant ignores look-alike and foreign tags",
+      "Description": "A tag called 'travel' doesn't hijack the Travel category; another user's 'Goa trip' is invisible.",
+      "Requirement IDs": [
+        "TAG-R11",
+        "TAG-R04"
+      ],
+      "Preconditions": [
+        "A owns tag 'travel' and a 700.00 Travel expense in 2026-11; B owns tag 'Goa trip'"
+      ],
+      "Test Data": "{}",
+      "Steps": [
+        "As A ask 'How much did I spend on travel in November 2026?'",
+        "As A ask 'How much did my Goa trip cost?'"
+      ],
+      "Expected Result": "First reply: 'INR 700.00 on Travel'. Second reply mentions no tag data.",
+      "Actual Result": "",
+      "Priority": "P1",
+      "Severity": "High",
+      "Test Type": "Integration, Security Validation, Negative",
+      "Tags": [
+        "@integration",
+        "@api",
+        "@security",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-integration.api.spec.ts > assistant ignores look-alike and foreign tags",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-INT-CSV",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "CSV export includes tags",
+      "Description": "Monthly export has a Tags column.",
+      "Requirement IDs": [
+        "TAG-R12"
+      ],
+      "Preconditions": [
+        "A tagged expense in 2026-11"
+      ],
+      "Test Data": "{\"month\":\"2026-11\"}",
+      "Steps": [
+        "GET /api/reports/monthly/export?month=2026-11"
+      ],
+      "Expected Result": "Header ends with ',Tags'; the row ends with the tag name.",
+      "Actual Result": "",
+      "Priority": "P3",
+      "Severity": "Low",
+      "Test Type": "Integration, Data Validation",
+      "Tags": [
+        "@integration",
+        "@api",
+        "@regression",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-integration.api.spec.ts > csv export includes tags",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    }
+  ]
+}

@@ -33,6 +33,14 @@ class ParseRequest(BaseModel):
     text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
 
 
+class ParsedTag(BaseModel):
+    """A #tag found in a quick-add sentence: one of the user's tags (id set), or a new name to create."""
+
+    id: uuid.UUID | None = None
+    name: str
+    color: str | None = None
+
+
 class ParsedTransaction(BaseModel):
     transaction_type: TransactionType
     amount: Decimal | None  # serialized as a 2-decimal string
@@ -41,6 +49,7 @@ class ParsedTransaction(BaseModel):
     category: CategoryRead | None
     payment_method: PaymentMethod | None
     missing: list[str]  # fields left blank for the user to fill in
+    tags: list[ParsedTag] = Field(default_factory=list)
 
 
 # --- SW-12 categorisation -------------------------------------------------------------

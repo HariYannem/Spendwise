@@ -17,6 +17,7 @@ from app.api.routes import (
     guide,
     imports,
     reports,
+    tags,
     transactions,
 )
 from app.core.concurrency import ConcurrencyLimitMiddleware, pool_timeout_handler
@@ -59,7 +60,7 @@ app.add_middleware(
 )
 
 API_PREFIX = "/api"
-for module in (auth, categories, transactions, budgets, goals, dashboard, reports, forecast, ai, guide, imports):
+for module in (auth, categories, transactions, tags, budgets, goals, dashboard, reports, forecast, ai, guide, imports):
     app.include_router(module.router, prefix=API_PREFIX)
 
 

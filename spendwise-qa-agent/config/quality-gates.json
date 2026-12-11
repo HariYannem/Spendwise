@@ -1,0 +1,17 @@
+{
+  "description": "Release quality gates. A release is READY only when every 'blocking' gate passes; any 'review' gate failing gives REQUIRES MANUAL REVIEW. Pass rate alone never approves a release.",
+  "gates": [
+    { "id": "G1", "name": "Smoke tests all pass", "metric": "smokeFailed", "operator": "==", "threshold": 0, "level": "blocking" },
+    { "id": "G2", "name": "No failed critical tests (@critical or Critical severity)", "metric": "criticalFailed", "operator": "==", "threshold": 0, "level": "blocking" },
+    { "id": "G3", "name": "No confirmed Critical or High application defects", "metric": "openCriticalHighDefects", "operator": "==", "threshold": 0, "level": "blocking" },
+    { "id": "G4", "name": "No regression failures", "metric": "regressionFailed", "operator": "==", "threshold": 0, "level": "blocking" },
+    { "id": "G5", "name": "Pass rate of executed tests", "metric": "passRate", "operator": ">=", "threshold": 95, "level": "blocking" },
+    { "id": "G6", "name": "Requirement coverage (requirements with at least one executed test)", "metric": "requirementCoverage", "operator": ">=", "threshold": 90, "level": "review" },
+    { "id": "G7", "name": "No blocked or not-run tests in the selected scope", "metric": "blockedOrNotRun", "operator": "==", "threshold": 0, "level": "review" },
+    { "id": "G8", "name": "No intermittent (flaky) tests", "metric": "flaky", "operator": "==", "threshold": 0, "level": "review" },
+    { "id": "G9", "name": "Environment healthy at start of run", "metric": "environmentHealthy", "operator": "==", "threshold": true, "level": "blocking" },
+    { "id": "G10", "name": "Tested build is committed (no uncommitted changes)", "metric": "buildCommitted", "operator": "==", "threshold": true, "level": "review" },
+    { "id": "G11", "name": "Automation passed validation (type check, discovery, dependencies)", "metric": "automationValid", "operator": "==", "threshold": true, "level": "blocking" },
+    { "id": "G12", "name": "No critical regression failures", "metric": "criticalRegressionFailed", "operator": "==", "threshold": 0, "level": "blocking" }
+  ]
+}

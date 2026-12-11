@@ -65,6 +65,61 @@ export interface Category {
   created_at: string;
 }
 
+/** A tag as shown on a transaction. */
+export interface TagBrief {
+  id: string;
+  name: string;
+  color: string;
+}
+
+/** A tag; with start and end dates it's a trip, which can also have a budget. */
+export interface Tag extends TagBrief {
+  start_date: string | null;
+  end_date: string | null;
+  budget: Money | null;
+  is_trip: boolean;
+  created_at: string;
+  transaction_count: number;
+  total_spent: Money;
+  first_date: string | null;
+  last_date: string | null;
+}
+
+export interface TagPayload {
+  name: string;
+  color: string;
+  start_date: string | null;
+  end_date: string | null;
+  budget: Money | null;
+}
+
+export interface TagCategoryTotal {
+  name: string;
+  color: string;
+  amount: Money;
+  percent: string;
+  count: number;
+}
+
+export interface TagSummary {
+  tag: Tag;
+  total_spent: Money;
+  total_income: Money;
+  expense_count: number;
+  days: number;
+  per_day: Money;
+  budget_remaining: Money | null;
+  budget_percent: string | null;
+  by_category: TagCategoryTotal[];
+  top_expenses: Transaction[];
+}
+
+export interface TagCandidates {
+  tag: Tag;
+  items: { transaction: Transaction; suggested: boolean }[];
+  truncated: boolean;
+}
+
 export interface Transaction {
   id: string;
   category_id: string;
@@ -75,6 +130,7 @@ export interface Transaction {
   transaction_date: string; // YYYY-MM-DD
   payment_method: PaymentMethod | null;
   notes: string | null;
+  tags: TagBrief[];
   created_at: string;
   updated_at: string;
 }
@@ -87,6 +143,7 @@ export interface TransactionPayload {
   transaction_date: string;
   payment_method: PaymentMethod | null;
   notes: string | null;
+  tag_ids?: string[];
 }
 
 export interface TransactionFilters {
@@ -95,6 +152,7 @@ export interface TransactionFilters {
   search?: string;
   transaction_type?: TransactionType | "";
   category_id?: string;
+  tag_id?: string;
   payment_method?: PaymentMethod | "";
   start_date?: string;
   end_date?: string;
@@ -267,6 +325,8 @@ export interface ParsedTransaction {
   category: Category | null;
   payment_method: PaymentMethod | null;
   missing: string[];
+  /** #tags from the sentence: one of the user's tags (id set) or a new name. */
+  tags: { id: string | null; name: string; color: string | null }[];
 }
 
 export interface CategorySuggestion {

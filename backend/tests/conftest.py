@@ -44,7 +44,8 @@ from app.db.base import Base  # noqa: E402
 from app.db.seed import seed_system_categories  # noqa: E402
 from app.db.session import SessionLocal, engine  # noqa: E402
 from app.main import app  # noqa: E402
-from app.models import Budget, BudgetAlert, Category, MonthlyReviewSent, NotificationSent, SavingsGoal, Transaction, User  # noqa: E402
+from app.models import Budget, BudgetAlert, Category, MonthlyReviewSent, NotificationSent, SavingsGoal, Tag, Transaction, User  # noqa: E402
+from app.models.tag import transaction_tags  # noqa: E402
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -117,7 +118,9 @@ def _clean_tables() -> Generator[None, None, None]:
         db.execute(delete(BudgetAlert))
         db.execute(delete(MonthlyReviewSent))
         db.execute(delete(NotificationSent))
+        db.execute(delete(transaction_tags))
         db.execute(delete(Transaction))
+        db.execute(delete(Tag))
         db.execute(delete(Budget))
         db.execute(delete(SavingsGoal))
         db.execute(delete(Category).where(Category.is_system.is_(False)))

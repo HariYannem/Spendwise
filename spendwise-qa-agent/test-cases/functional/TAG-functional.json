@@ -1,0 +1,409 @@
+{
+  "featureId": "TAG",
+  "generatedAt": "2026-12-11T02:04:19.159Z",
+  "cases": [
+    {
+      "Test Case ID": "TC-TAG-UI-NAV-EMPTY",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "Tags & Trips page opens from the menu",
+      "Description": "A new user sees the empty state with a New trip button.",
+      "Requirement IDs": [
+        "TAG-R13"
+      ],
+      "Preconditions": [
+        "Signed-in new user"
+      ],
+      "Test Data": "{}",
+      "Steps": [
+        "Open the dashboard",
+        "Click 'Tags & Trips' in the menu"
+      ],
+      "Expected Result": "URL /tags; heading 'Tags & trips'; 'No tags or trips yet'; 'New trip' and 'New tag' buttons visible.",
+      "Actual Result": "",
+      "Priority": "P1",
+      "Severity": "High",
+      "Test Type": "UI, Functional, Positive",
+      "Tags": [
+        "@ui",
+        "@smoke",
+        "@functional",
+        "@crossbrowser",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/e2e/tags-page.e2e.spec.ts > tags and trips page opens from the menu",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-UI-CREATE-TRIP",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "Create a trip in the form, with validation",
+      "Description": "The form blocks an end date before the start date, then creates the trip.",
+      "Requirement IDs": [
+        "TAG-R13",
+        "TAG-R03"
+      ],
+      "Preconditions": [
+        "Signed-in user"
+      ],
+      "Test Data": "{\"name\":\"Goa trip\",\"start\":\"2026-12-19\",\"end\":\"2026-12-30\",\"budget\":\"40000\"}",
+      "Steps": [
+        "Click New trip",
+        "Enter end 2026-12-01 (before start) and submit",
+        "Fix the end date, add budget, submit"
+      ],
+      "Expected Result": "First submit shows 'The last day must be on or after the first day' and creates nothing; second shows 'Created Goa trip' and a trip card with '₹40,000.00' budget text.",
+      "Actual Result": "",
+      "Priority": "P1",
+      "Severity": "Critical",
+      "Test Type": "UI, End-to-End, Functional, Negative",
+      "Tags": [
+        "@ui",
+        "@e2e",
+        "@critical",
+        "@crossbrowser",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/e2e/tags-page.e2e.spec.ts > create a trip in the form with validation",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-UI-ADD-FROM-DATES",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "Add transactions from trip dates and see the summary",
+      "Description": "Rent starts unticked; tagging the rest updates the summary.",
+      "Requirement IDs": [
+        "TAG-R13",
+        "TAG-R08",
+        "TAG-R07"
+      ],
+      "Preconditions": [
+        "Goa trip and the 5 December expenses (4 trip + rent) created through the API"
+      ],
+      "Test Data": "{}",
+      "Steps": [
+        "Open the trip summary",
+        "Click 'Add transactions from trip dates'",
+        "Check rent is unticked; click 'Tag 4 transactions'"
+      ],
+      "Expected Result": "'4 of 5 selected · ₹23,564.00'; after tagging the summary shows ₹23,564.00, 4 expenses, ₹1,963.67 per day, ₹16,436.00 budget left, 58.9%.",
+      "Actual Result": "",
+      "Priority": "P1",
+      "Severity": "Critical",
+      "Test Type": "UI, End-to-End, Functional",
+      "Tags": [
+        "@ui",
+        "@e2e",
+        "@critical",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/e2e/tags-page.e2e.spec.ts > add transactions from trip dates and see the summary",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-UI-VIEW-TX",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "View transactions opens the filtered list",
+      "Description": "The link opens /transactions?tag=<id> with only the trip's rows; chips show the tag.",
+      "Requirement IDs": [
+        "TAG-R13",
+        "TAG-R06"
+      ],
+      "Preconditions": [
+        "Trip with 4 tagged expenses"
+      ],
+      "Test Data": "{}",
+      "Steps": [
+        "Open the summary",
+        "Click 'View transactions'"
+      ],
+      "Expected Result": "URL has ?tag=<id>; '(4 matching)'; Tag filter shows the trip; each row has the trip chip.",
+      "Actual Result": "",
+      "Priority": "P2",
+      "Severity": "Medium",
+      "Test Type": "UI, End-to-End, Integration",
+      "Tags": [
+        "@ui",
+        "@e2e",
+        "@regression",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/e2e/tags-transactions.e2e.spec.ts > view transactions opens the filtered list",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-UI-PICKER",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "Tag picker adds existing and new tags",
+      "Description": "Pick an existing tag from suggestions and create a new one with Enter; both are saved.",
+      "Requirement IDs": [
+        "TAG-R13",
+        "TAG-R05"
+      ],
+      "Preconditions": [
+        "Tag 'Goa trip' exists"
+      ],
+      "Test Data": "{\"description\":\"Cashew feni souvenirs\",\"amount\":\"650\",\"category\":\"Shopping\",\"newTag\":\"gifts\"}",
+      "Steps": [
+        "Open Add transaction",
+        "Fill amount, description, category",
+        "Type 'goa', pick 'Goa trip'",
+        "Type 'gifts', press Enter",
+        "Save"
+      ],
+      "Expected Result": "Chips 'Goa trip' and 'gifts (new)' before saving; the new row shows both chips; GET /api/tags includes 'gifts'.",
+      "Actual Result": "",
+      "Priority": "P1",
+      "Severity": "High",
+      "Test Type": "UI, End-to-End, Functional, Positive",
+      "Tags": [
+        "@ui",
+        "@e2e",
+        "@functional",
+        "@critical",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/e2e/tags-transactions.e2e.spec.ts > tag picker adds existing and new tags",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-UI-CHIP-FILTER",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "Clicking a tag chip filters the list",
+      "Description": "A chip on a row filters by that tag.",
+      "Requirement IDs": [
+        "TAG-R13",
+        "TAG-R06"
+      ],
+      "Preconditions": [
+        "One expense tagged 'work', one untagged"
+      ],
+      "Test Data": "{}",
+      "Steps": [
+        "Open Transactions",
+        "Click the 'work' chip"
+      ],
+      "Expected Result": "'(1 matching)'; URL has ?tag=.",
+      "Actual Result": "",
+      "Priority": "P3",
+      "Severity": "Low",
+      "Test Type": "UI, Functional",
+      "Tags": [
+        "@ui",
+        "@functional",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/e2e/tags-transactions.e2e.spec.ts > clicking a tag chip filters the list",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-UI-EDIT-DELETE",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "Edit a trip and delete it, keeping transactions",
+      "Description": "Rename through the form; delete asks for confirmation and keeps the transaction.",
+      "Requirement IDs": [
+        "TAG-R13",
+        "TAG-R01"
+      ],
+      "Preconditions": [
+        "Trip with one tagged expense"
+      ],
+      "Test Data": "{\"newName\":\"Goa holiday\"}",
+      "Steps": [
+        "Edit the trip, rename, save",
+        "Delete it and confirm",
+        "Check the transaction through the API"
+      ],
+      "Expected Result": "Card shows the new name; after delete 'Deleted Goa holiday. Its transactions are kept.'; the transaction still exists without tags.",
+      "Actual Result": "",
+      "Priority": "P2",
+      "Severity": "Medium",
+      "Test Type": "UI, Functional, Data Validation",
+      "Tags": [
+        "@ui",
+        "@functional",
+        "@regression",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/e2e/tags-page.e2e.spec.ts > edit a trip and delete it keeping transactions",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-UI-ASSISTANT",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "Ask the Assistant about a trip in the UI",
+      "Description": "The chat shows the trip answer.",
+      "Requirement IDs": [
+        "TAG-R11",
+        "TAG-R13"
+      ],
+      "Preconditions": [
+        "Goa trip data, tagged"
+      ],
+      "Test Data": "{\"question\":\"How much did my Goa trip cost?\"}",
+      "Steps": [
+        "Open Assistant",
+        "Type the question and press Enter"
+      ],
+      "Expected Result": "Reply bubble contains 'Your Goa trip cost INR 23,564.00 across 4 expenses'.",
+      "Actual Result": "",
+      "Priority": "P2",
+      "Severity": "High",
+      "Test Type": "UI, End-to-End, Integration",
+      "Tags": [
+        "@ui",
+        "@e2e",
+        "@integration",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/e2e/tags-transactions.e2e.spec.ts > ask the assistant about a trip in the ui",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-A11Y-AXE",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "No serious accessibility violations on Tags & Trips screens",
+      "Description": "axe-core (WCAG 2.1 A/AA rules) on the page, trip form, summary and candidates dialogs.",
+      "Requirement IDs": [
+        "TAG-R16"
+      ],
+      "Preconditions": [
+        "Trip with tagged data"
+      ],
+      "Test Data": "{\"impactsThatFail\":[\"serious\",\"critical\"]}",
+      "Steps": [
+        "Scan the Tags page",
+        "Scan the New trip dialog",
+        "Scan the summary dialog",
+        "Scan the candidates dialog"
+      ],
+      "Expected Result": "No serious or critical violations in any scan (moderate/minor are reported, not failed).",
+      "Actual Result": "",
+      "Priority": "P2",
+      "Severity": "Medium",
+      "Test Type": "Accessibility, UI",
+      "Tags": [
+        "@ui",
+        "@a11y",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/e2e/tags-a11y.e2e.spec.ts > no serious accessibility violations on tags screens",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-A11Y-KEYBOARD",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "Tag picker works with the keyboard",
+      "Description": "Enter and comma add a tag without submitting; Backspace on empty input removes the last chip.",
+      "Requirement IDs": [
+        "TAG-R16",
+        "TAG-R13"
+      ],
+      "Preconditions": [
+        "Add transaction dialog open"
+      ],
+      "Test Data": "{\"tags\":[\"alpha\",\"beta\"]}",
+      "Steps": [
+        "Type 'alpha' + Enter",
+        "Type 'beta' + ','",
+        "Press Backspace in the empty input"
+      ],
+      "Expected Result": "Chips alpha, beta after the first two steps; only alpha after Backspace; the dialog stays open (form not submitted).",
+      "Actual Result": "",
+      "Priority": "P2",
+      "Severity": "Medium",
+      "Test Type": "Accessibility, UI, Functional",
+      "Tags": [
+        "@ui",
+        "@a11y",
+        "@functional",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/e2e/tags-a11y.e2e.spec.ts > tag picker works with the keyboard",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-XB-TRIP-FLOW",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "Trip flow works in Chromium, Firefox and WebKit",
+      "Description": "The page and trip creation tests run in all three engines.",
+      "Requirement IDs": [
+        "TAG-R16",
+        "TAG-R13"
+      ],
+      "Preconditions": [
+        "Playwright browsers installed"
+      ],
+      "Test Data": "{}",
+      "Steps": [
+        "Run tests tagged @crossbrowser in the chromium, firefox and webkit projects"
+      ],
+      "Expected Result": "Same results in all three browsers.",
+      "Actual Result": "",
+      "Priority": "P2",
+      "Severity": "Medium",
+      "Test Type": "Cross-Browser, UI, End-to-End",
+      "Tags": [
+        "@ui",
+        "@crossbrowser",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/e2e/tags-page.e2e.spec.ts > create a trip in the form with validation",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    }
+  ]
+}

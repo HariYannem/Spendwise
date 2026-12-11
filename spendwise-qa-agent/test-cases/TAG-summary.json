@@ -1,0 +1,40 @@
+{
+  "featureId": "TAG",
+  "total": 86,
+  "byFolder": {
+    "api": 58,
+    "integration": 9,
+    "functional": 11,
+    "regression": 8
+  },
+  "byType": {
+    "Functional": 23,
+    "Positive": 25,
+    "API": 59,
+    "Data Validation": 6,
+    "Negative": 34,
+    "Equivalence Partitioning": 24,
+    "Security Validation": 5,
+    "Error Handling": 3,
+    "Performance Smoke": 1,
+    "Boundary Value": 19,
+    "Integration": 11,
+    "UI": 11,
+    "End-to-End": 6,
+    "Accessibility": 2,
+    "Cross-Browser": 1,
+    "Regression": 8
+  },
+  "requirements": 17,
+  "uncoveredRequirements": [],
+  "files": [
+    "spendwise-qa-agent/test-cases/api/TAG-api.json",
+    "spendwise-qa-agent/test-cases/api/TAG-api.csv",
+    "spendwise-qa-agent/test-cases/integration/TAG-integration.json",
+    "spendwise-qa-agent/test-cases/integration/TAG-integration.csv",
+    "spendwise-qa-agent/test-cases/functional/TAG-functional.json",
+    "spendwise-qa-agent/test-cases/functional/TAG-functional.csv",
+    "spendwise-qa-agent/test-cases/regression/TAG-regression.json",
+    "spendwise-qa-agent/test-cases/regression/TAG-regression.csv"
+  ]
+}

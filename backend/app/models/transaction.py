@@ -18,6 +18,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db.base import Base
 from app.models.category import Category
 from app.models.mixins import MONEY_PRECISION, MONEY_SCALE, TimestampMixin, UUIDPrimaryKeyMixin
+from app.models.tag import Tag, transaction_tags
 
 
 class Transaction(UUIDPrimaryKeyMixin, TimestampMixin, Base):
@@ -49,3 +50,7 @@ class Transaction(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     idempotency_key: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
 
     category: Mapped[Category] = relationship(lazy="joined")
+    # Loaded in one extra query per page of transactions (selectin), sorted by name.
+    tags: Mapped[list[Tag]] = relationship(
+        secondary=transaction_tags, lazy="selectin", order_by=lambda: Tag.name
+    )

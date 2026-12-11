@@ -191,6 +191,7 @@ git commit -m "SpendWise phase 1: full-stack personal finance app"
 | Auth | Register, log in, profile (name and currency), change password. Argon2id hashing, JWT bearer tokens, email lower-cased and unique. Login gives the same error and similar timing for unknown emails and wrong passwords. |
 | Categories | 19 shared default categories (12 expense, 7 income). Users can add private custom categories, which they can rename, recolour and delete (only while no transactions use them). |
 | Transactions | Create, edit and delete. Search description and notes; filter by type, category, payment method, date range and amount range; sort; paginate. Shows income and expense totals for the filtered results. |
+| Tags & trips | Free-form tags on transactions (several per transaction) that group spending across categories, such as a holiday or a wedding. A **trip** is a tag with dates and an optional budget: **Add transactions from trip dates** offers the untagged expenses in those dates (rent, bills and subscriptions start unticked). Each tag has a summary: total, expenses, per day, budget used, spending by category and biggest expenses. Filter transactions by tag, type `#goa-trip` in quick add, and ask the Assistant "How much did my Goa trip cost?". Tags appear in the CSV export. |
 | Budgets | One limit per expense category per month, with a configurable alert threshold (default 80%). Live spent, remaining and % used, with an **OK / Near limit / Over budget** status. Can copy last month's budgets. |
 | Savings goals | Target amount and date, deposit or withdraw, progress %, monthly amount needed to stay on track, and **active / completed / overdue** status. |
 | Dashboard | Month totals with change vs last month, savings rate, 6-month income vs expense chart, spending-by-category donut, recent transactions, budget alerts and goal progress. |
@@ -203,6 +204,10 @@ POST   /auth/register            POST /auth/login           GET/PATCH /auth/me
 POST   /auth/change-password
 GET    /categories               POST /categories           PATCH/DELETE /categories/{id}
 GET    /transactions             POST /transactions         GET/PATCH/DELETE /transactions/{id}
+       (transactions accept tag_ids; the list filters by tag_id)
+GET    /tags                     POST /tags                 GET/PATCH/DELETE /tags/{id}
+GET    /tags/{id}/summary        GET  /tags/{id}/candidates (trip dates)
+POST   /tags/{id}/transactions   ({"add": [...], "remove": [...]})
 GET    /budgets?month=YYYY-MM    POST /budgets              GET/PATCH/DELETE /budgets/{id}
 POST   /budgets/copy-previous?month=YYYY-MM
 GET    /budgets/suggestions?month=YYYY-MM          POST /budgets/apply-suggestions

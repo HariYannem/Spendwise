@@ -1,0 +1,974 @@
+{
+  "featureId": "TAG",
+  "generatedAt": "2026-12-11T02:04:19.189Z",
+  "total": 86,
+  "automated": 86,
+  "missing": [],
+  "mapping": [
+    {
+      "testCaseId": "TC-TAG-API-CREATE-TAG",
+      "scenario": "Create a plain tag",
+      "requirements": [
+        "TAG-R01"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-crud.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-API-CREATE-TRIP",
+      "scenario": "Create a trip with dates and budget",
+      "requirements": [
+        "TAG-R01",
+        "TAG-R03"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-crud.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-API-LIST-ORDER",
+      "scenario": "List shows trips first and usage totals",
+      "requirements": [
+        "TAG-R01",
+        "TAG-R07"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-crud.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-API-UPDATE",
+      "scenario": "Rename a tag and turn a trip into a plain tag",
+      "requirements": [
+        "TAG-R01",
+        "TAG-R03"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-crud.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-API-DELETE-KEEPS-TX",
+      "scenario": "Deleting a tag keeps its transactions",
+      "requirements": [
+        "TAG-R01"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-crud.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-API-DUPLICATE",
+      "scenario": "Duplicate names are rejected regardless of case and dashes",
+      "requirements": [
+        "TAG-R02"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-crud.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-SEC-UNAUTH",
+      "scenario": "Tag endpoints need authentication",
+      "requirements": [
+        "TAG-R15"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-security.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-SEC-ISOLATION",
+      "scenario": "Another user's tag is not found",
+      "requirements": [
+        "TAG-R04"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-security.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-SEC-FOREIGN-TAG",
+      "scenario": "Another user's tag can't be put on your transaction",
+      "requirements": [
+        "TAG-R04",
+        "TAG-R05"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-security.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-SEC-FOREIGN-TX",
+      "scenario": "Bulk tagging ignores other users' transactions",
+      "requirements": [
+        "TAG-R04",
+        "TAG-R09"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-security.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-API-TX-TAGS",
+      "scenario": "Transactions carry tags",
+      "requirements": [
+        "TAG-R05"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-transactions.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-API-TX-PATCH",
+      "scenario": "PATCH replaces, keeps or clears tags",
+      "requirements": [
+        "TAG-R05"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-transactions.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-API-TX-UNKNOWN-TAG",
+      "scenario": "Unknown tag id is rejected",
+      "requirements": [
+        "TAG-R05"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-transactions.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-API-FILTER",
+      "scenario": "Filter transactions by tag",
+      "requirements": [
+        "TAG-R06"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-transactions.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-API-IDEMPOTENT",
+      "scenario": "Duplicate-safe create compares tags",
+      "requirements": [
+        "TAG-R14"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-transactions.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-INT-CANDIDATES-NOT-TRIP",
+      "scenario": "Plain tags have no candidates",
+      "requirements": [
+        "TAG-R08"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-trips.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-ERR-HANDLING",
+      "scenario": "Malformed requests get clear errors",
+      "requirements": [
+        "TAG-R01",
+        "TAG-R09"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-security.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-PERF-SMOKE",
+      "scenario": "Tag list and summary stay fast with 300 tagged transactions",
+      "requirements": [
+        "TAG-R17"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-performance.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-BV-NAME-01",
+      "scenario": "name: empty (min-1) is rejected",
+      "requirements": [
+        "TAG-R02"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-validation.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-BV-NAME-02",
+      "scenario": "name: 1 character (min) is accepted",
+      "requirements": [
+        "TAG-R02"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-validation.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-BV-NAME-03",
+      "scenario": "name: 40 characters (max) is accepted",
+      "requirements": [
+        "TAG-R02"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-validation.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-BV-NAME-04",
+      "scenario": "name: 41 characters (max+1) is rejected",
+      "requirements": [
+        "TAG-R02"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-validation.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-BV-NAME-05",
+      "scenario": "name: 40 characters plus surrounding spaces and # is accepted",
+      "requirements": [
+        "TAG-R02"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-validation.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-BV-NAME-06",
+      "scenario": "name: valid class 'Goa trip'",
+      "requirements": [
+        "TAG-R02"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-validation.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-BV-NAME-07",
+      "scenario": "name: valid class 'goa-trip'",
+      "requirements": [
+        "TAG-R02"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-validation.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-BV-NAME-08",
+      "scenario": "name: valid class 'Sister's wedding'",
+      "requirements": [
+        "TAG-R02"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-validation.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-BV-NAME-09",
+      "scenario": "name: valid class 'R&D_offsite 2026'",
+      "requirements": [
+        "TAG-R02"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-validation.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-BV-NAME-10",
+      "scenario": "name: valid class 'Café Paris'",
+      "requirements": [
+        "TAG-R02"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-validation.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-BV-NAME-11",
+      "scenario": "name: valid class '#Holiday'",
+      "requirements": [
+        "TAG-R02"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-validation.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-BV-NAME-12",
+      "scenario": "name: invalid class '<script>'",
+      "requirements": [
+        "TAG-R02"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-validation.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-BV-NAME-13",
+      "scenario": "name: invalid class 'x' OR '1'='1'",
+      "requirements": [
+        "TAG-R02"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-validation.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-BV-NAME-14",
+      "scenario": "name: invalid class 'trip/2026'",
+      "requirements": [
+        "TAG-R02"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-validation.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-BV-NAME-15",
+      "scenario": "name: invalid class '  '",
+      "requirements": [
+        "TAG-R02"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-validation.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-BV-NAME-16",
+      "scenario": "name: invalid class '###'",
+      "requirements": [
+        "TAG-R02"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-validation.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-BV-COLOR-01",
+      "scenario": "color: valid colour '#0d9488'",
+      "requirements": [
+        "TAG-R01"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-validation.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-BV-COLOR-02",
+      "scenario": "color: valid colour '#ABCDEF'",
+      "requirements": [
+        "TAG-R01"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-validation.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-BV-COLOR-03",
+      "scenario": "color: invalid colour 'red'",
+      "requirements": [
+        "TAG-R01"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-validation.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-BV-COLOR-04",
+      "scenario": "color: invalid colour '#12345'",
+      "requirements": [
+        "TAG-R01"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-validation.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-BV-COLOR-05",
+      "scenario": "color: invalid colour '#GGGGGG'",
+      "requirements": [
+        "TAG-R01"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-validation.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-BV-COLOR-06",
+      "scenario": "color: invalid colour '0d9488'",
+      "requirements": [
+        "TAG-R01"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-validation.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-BV-BUDGET-01",
+      "scenario": "budget: 0 (below minimum) is rejected",
+      "requirements": [
+        "TAG-R03"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-validation.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-BV-BUDGET-02",
+      "scenario": "budget: 0.01 (minimum) is accepted",
+      "requirements": [
+        "TAG-R03"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-validation.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-BV-BUDGET-03",
+      "scenario": "budget: 9999999999.99 (maximum) is accepted",
+      "requirements": [
+        "TAG-R03"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-validation.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-BV-BUDGET-04",
+      "scenario": "budget: 10000000000.00 (max+1) is rejected",
+      "requirements": [
+        "TAG-R03"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-validation.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-BV-BUDGET-05",
+      "scenario": "budget: three decimal places is rejected",
+      "requirements": [
+        "TAG-R03"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-validation.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-BV-BUDGET-06",
+      "scenario": "budget: negative amount is rejected",
+      "requirements": [
+        "TAG-R03"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-validation.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-BV-BUDGET-07",
+      "scenario": "budget: text is rejected",
+      "requirements": [
+        "TAG-R03"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-validation.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-BV-TRIP-DATES-01",
+      "scenario": "trip: end one day before start is rejected",
+      "requirements": [
+        "TAG-R03"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-validation.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-BV-TRIP-DATES-02",
+      "scenario": "trip: same start and end day (1-day trip) is accepted",
+      "requirements": [
+        "TAG-R03"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-validation.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-BV-TRIP-DATES-03",
+      "scenario": "trip: 366 days apart (maximum) is accepted",
+      "requirements": [
+        "TAG-R03"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-validation.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-BV-TRIP-DATES-04",
+      "scenario": "trip: 367 days apart (max+1) is rejected",
+      "requirements": [
+        "TAG-R03"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-validation.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-BV-TRIP-DATES-05",
+      "scenario": "trip: invalid calendar date is rejected",
+      "requirements": [
+        "TAG-R03"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-validation.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-BV-BUDGET-NEEDS-TRIP-01",
+      "scenario": "Budget without trip dates is rejected",
+      "requirements": [
+        "TAG-R03"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-validation.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-BV-BUDGET-NEEDS-TRIP-02",
+      "scenario": "Only a start date is rejected",
+      "requirements": [
+        "TAG-R03"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-validation.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-BV-TAG-IDS-01",
+      "scenario": "tag_ids: 10 items (maximum) is accepted",
+      "requirements": [
+        "TAG-R05"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-validation.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-BV-TAG-IDS-02",
+      "scenario": "tag_ids: 11 items (max+1) is rejected",
+      "requirements": [
+        "TAG-R05"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-validation.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-BV-BULK-IDS-01",
+      "scenario": "add: 1000 items (maximum) is accepted",
+      "requirements": [
+        "TAG-R09"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-validation.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-BV-BULK-IDS-02",
+      "scenario": "add: 1001 items (max+1) is rejected",
+      "requirements": [
+        "TAG-R09"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-validation.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-INT-SUMMARY",
+      "scenario": "Trip summary figures",
+      "requirements": [
+        "TAG-R07"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-trips.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-INT-CANDIDATES",
+      "scenario": "Candidates from trip dates",
+      "requirements": [
+        "TAG-R08"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-trips.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-INT-BULK",
+      "scenario": "Bulk tag and untag",
+      "requirements": [
+        "TAG-R09"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-trips.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-INT-QUICK-ADD",
+      "scenario": "Quick add reads #tags",
+      "requirements": [
+        "TAG-R10"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-integration.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-INT-ASSISTANT-COST",
+      "scenario": "Assistant answers a trip's cost from its tag",
+      "requirements": [
+        "TAG-R11"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-integration.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-INT-ASSISTANT-DETAIL",
+      "scenario": "Assistant gives trip breakdown and biggest expenses",
+      "requirements": [
+        "TAG-R11"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-integration.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-INT-ASSISTANT-COMPARE",
+      "scenario": "Assistant compares two trips",
+      "requirements": [
+        "TAG-R11"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-integration.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-INT-ASSISTANT-SAFETY",
+      "scenario": "Assistant ignores look-alike and foreign tags",
+      "requirements": [
+        "TAG-R11",
+        "TAG-R04"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-integration.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-INT-CSV",
+      "scenario": "CSV export includes tags",
+      "requirements": [
+        "TAG-R12"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/api/tags-integration.api.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-UI-NAV-EMPTY",
+      "scenario": "Tags & Trips page opens from the menu",
+      "requirements": [
+        "TAG-R13"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/e2e/tags-page.e2e.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-UI-CREATE-TRIP",
+      "scenario": "Create a trip in the form, with validation",
+      "requirements": [
+        "TAG-R13",
+        "TAG-R03"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/e2e/tags-page.e2e.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-UI-ADD-FROM-DATES",
+      "scenario": "Add transactions from trip dates and see the summary",
+      "requirements": [
+        "TAG-R13",
+        "TAG-R08",
+        "TAG-R07"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/e2e/tags-page.e2e.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-UI-VIEW-TX",
+      "scenario": "View transactions opens the filtered list",
+      "requirements": [
+        "TAG-R13",
+        "TAG-R06"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/e2e/tags-transactions.e2e.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-UI-PICKER",
+      "scenario": "Tag picker adds existing and new tags",
+      "requirements": [
+        "TAG-R13",
+        "TAG-R05"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/e2e/tags-transactions.e2e.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-UI-CHIP-FILTER",
+      "scenario": "Clicking a tag chip filters the list",
+      "requirements": [
+        "TAG-R13",
+        "TAG-R06"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/e2e/tags-transactions.e2e.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-UI-EDIT-DELETE",
+      "scenario": "Edit a trip and delete it, keeping transactions",
+      "requirements": [
+        "TAG-R13",
+        "TAG-R01"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/e2e/tags-page.e2e.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-UI-ASSISTANT",
+      "scenario": "Ask the Assistant about a trip in the UI",
+      "requirements": [
+        "TAG-R11",
+        "TAG-R13"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/e2e/tags-transactions.e2e.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-A11Y-AXE",
+      "scenario": "No serious accessibility violations on Tags & Trips screens",
+      "requirements": [
+        "TAG-R16"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/e2e/tags-a11y.e2e.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-A11Y-KEYBOARD",
+      "scenario": "Tag picker works with the keyboard",
+      "requirements": [
+        "TAG-R16",
+        "TAG-R13"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/e2e/tags-a11y.e2e.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-XB-TRIP-FLOW",
+      "scenario": "Trip flow works in Chromium, Firefox and WebKit",
+      "requirements": [
+        "TAG-R16",
+        "TAG-R13"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/e2e/tags-page.e2e.spec.ts",
+        "spendwise-qa-agent/automation/tests/regression/ui.regression.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-REG-TX-NO-TAGS",
+      "scenario": "Transactions without tags behave as before",
+      "requirements": [
+        "TAG-R05"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/regression/transactions.regression.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-REG-TX-TOTALS",
+      "scenario": "List totals unchanged without a tag filter",
+      "requirements": [
+        "TAG-R06"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/regression/transactions.regression.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-REG-IDEMPOTENT",
+      "scenario": "Duplicate-safe create without tags",
+      "requirements": [
+        "TAG-R14"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/regression/transactions.regression.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-REG-QUICK-ADD",
+      "scenario": "Quick add without hashtags",
+      "requirements": [
+        "TAG-R10"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/regression/transactions.regression.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-REG-ASSISTANT-CATEGORY",
+      "scenario": "Assistant category questions unchanged",
+      "requirements": [
+        "TAG-R11"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/regression/transactions.regression.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-REG-CSV-COLUMNS",
+      "scenario": "CSV export keeps its existing columns",
+      "requirements": [
+        "TAG-R12"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/regression/transactions.regression.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-REG-UI-LOGIN",
+      "scenario": "Log in through the UI",
+      "requirements": [
+        "TAG-R15",
+        "TAG-R13"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/regression/ui.regression.spec.ts"
+      ],
+      "automated": true
+    },
+    {
+      "testCaseId": "TC-TAG-REG-UI-ADD-TX",
+      "scenario": "Add a transaction in the UI without tags",
+      "requirements": [
+        "TAG-R05"
+      ],
+      "scripts": [
+        "spendwise-qa-agent/automation/tests/regression/ui.regression.spec.ts"
+      ],
+      "automated": true
+    }
+  ]
+}

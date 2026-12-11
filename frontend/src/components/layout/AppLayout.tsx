@@ -6,6 +6,7 @@ import { Icon, type IconName } from "../common/Icon";
 const NAV: { to: string; label: string; icon: IconName }[] = [
   { to: "/dashboard", label: "Dashboard", icon: "dashboard" },
   { to: "/transactions", label: "Transactions", icon: "list" },
+  { to: "/tags", label: "Tags & Trips", icon: "tag" },
   { to: "/budgets", label: "Budgets", icon: "wallet" },
   { to: "/goals", label: "Savings Goals", icon: "target" },
   { to: "/reports", label: "Reports", icon: "chart" },

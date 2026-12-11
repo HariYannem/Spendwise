@@ -1,0 +1,43 @@
+{
+  "name": "spendwise-qa-agent",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Spendwise AI QA Automation Agent: feature impact analysis, test case generation, Playwright automation, execution, failure analysis, defect and release-readiness reporting.",
+  "type": "module",
+  "scripts": {
+    "qa": "node agent/cli.mjs",
+    "analyze-feature": "node agent/cli.mjs analyze-feature",
+    "generate-tests": "node agent/cli.mjs generate-tests",
+    "generate-automation": "node agent/cli.mjs generate-automation",
+    "run-smoke": "node agent/cli.mjs run-smoke",
+    "run-feature-tests": "node agent/cli.mjs run-feature-tests",
+    "run-regression": "node agent/cli.mjs run-regression",
+    "run-all": "node agent/cli.mjs run-all",
+    "analyze-failures": "node agent/cli.mjs analyze-failures",
+    "generate-report": "node agent/cli.mjs generate-report",
+    "release-readiness": "node agent/cli.mjs release-readiness",
+    "typecheck": "tsc --noEmit",
+    "detect-changes": "node agent/cli.mjs detect-changes",
+    "validate-automation": "node agent/cli.mjs validate-automation",
+    "ci": "node agent/cicd/adapter.mjs",
+    "pr-summary": "node agent/cicd/pr-comment.mjs reports/ci/qa-result.json",
+    "test:ci": "node --test ci-tests/*.test.mjs",
+    "validate:scenarios": "node ci-tests/scenarios.mjs",
+    "hooks:install": "node scripts/install-hooks.mjs",
+    "hooks:uninstall": "node scripts/install-hooks.mjs --uninstall"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@anthropic-ai/sdk": "^1.19.0",
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^26.6.11",
+    "@types/pg": "^8.23.1",
+    "allure-commandline": "^2.46.2",
+    "allure-playwright": "^3.16.0",
+    "pg": "^8.23.1",
+    "typescript": "^7.0.2"
+  }
+}

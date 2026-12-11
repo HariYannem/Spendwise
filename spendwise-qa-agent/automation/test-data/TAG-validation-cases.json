@@ -1,0 +1,605 @@
+[
+  {
+    "id": "TC-TAG-BV-NAME-01",
+    "rule": "name",
+    "endpoint": "POST /api/tags",
+    "field": "name",
+    "technique": "Boundary Value",
+    "title": "name: empty (min-1) is rejected",
+    "base": {},
+    "value": "",
+    "merge": false,
+    "replaceBase": false,
+    "expectedStatus": 422
+  },
+  {
+    "id": "TC-TAG-BV-NAME-02",
+    "rule": "name",
+    "endpoint": "POST /api/tags",
+    "field": "name",
+    "technique": "Boundary Value",
+    "title": "name: 1 character (min) is accepted",
+    "base": {},
+    "value": "a",
+    "merge": false,
+    "replaceBase": false,
+    "expectedStatus": 201
+  },
+  {
+    "id": "TC-TAG-BV-NAME-03",
+    "rule": "name",
+    "endpoint": "POST /api/tags",
+    "field": "name",
+    "technique": "Boundary Value",
+    "title": "name: 40 characters (max) is accepted",
+    "base": {},
+    "value": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "merge": false,
+    "replaceBase": false,
+    "expectedStatus": 201
+  },
+  {
+    "id": "TC-TAG-BV-NAME-04",
+    "rule": "name",
+    "endpoint": "POST /api/tags",
+    "field": "name",
+    "technique": "Boundary Value",
+    "title": "name: 41 characters (max+1) is rejected",
+    "base": {},
+    "value": "ccccccccccccccccccccccccccccccccccccccccc",
+    "merge": false,
+    "replaceBase": false,
+    "expectedStatus": 422
+  },
+  {
+    "id": "TC-TAG-BV-NAME-05",
+    "rule": "name",
+    "endpoint": "POST /api/tags",
+    "field": "name",
+    "technique": "Boundary Value",
+    "title": "name: 40 characters plus surrounding spaces and # is accepted",
+    "base": {},
+    "value": " #dddddddddddddddddddddddddddddddddddddddd  ",
+    "merge": false,
+    "replaceBase": false,
+    "expectedStatus": 201
+  },
+  {
+    "id": "TC-TAG-BV-NAME-06",
+    "rule": "name",
+    "endpoint": "POST /api/tags",
+    "field": "name",
+    "technique": "Equivalence Partitioning",
+    "title": "name: valid class 'Goa trip'",
+    "base": {},
+    "value": "Goa trip",
+    "merge": false,
+    "replaceBase": false,
+    "expectedStatus": 201
+  },
+  {
+    "id": "TC-TAG-BV-NAME-07",
+    "rule": "name",
+    "endpoint": "POST /api/tags",
+    "field": "name",
+    "technique": "Equivalence Partitioning",
+    "title": "name: valid class 'goa-trip'",
+    "base": {},
+    "value": "goa-trip",
+    "merge": false,
+    "replaceBase": false,
+    "expectedStatus": 201
+  },
+  {
+    "id": "TC-TAG-BV-NAME-08",
+    "rule": "name",
+    "endpoint": "POST /api/tags",
+    "field": "name",
+    "technique": "Equivalence Partitioning",
+    "title": "name: valid class 'Sister's wedding'",
+    "base": {},
+    "value": "Sister's wedding",
+    "merge": false,
+    "replaceBase": false,
+    "expectedStatus": 201
+  },
+  {
+    "id": "TC-TAG-BV-NAME-09",
+    "rule": "name",
+    "endpoint": "POST /api/tags",
+    "field": "name",
+    "technique": "Equivalence Partitioning",
+    "title": "name: valid class 'R&D_offsite 2026'",
+    "base": {},
+    "value": "R&D_offsite 2026",
+    "merge": false,
+    "replaceBase": false,
+    "expectedStatus": 201
+  },
+  {
+    "id": "TC-TAG-BV-NAME-10",
+    "rule": "name",
+    "endpoint": "POST /api/tags",
+    "field": "name",
+    "technique": "Equivalence Partitioning",
+    "title": "name: valid class 'Café Paris'",
+    "base": {},
+    "value": "Café Paris",
+    "merge": false,
+    "replaceBase": false,
+    "expectedStatus": 201
+  },
+  {
+    "id": "TC-TAG-BV-NAME-11",
+    "rule": "name",
+    "endpoint": "POST /api/tags",
+    "field": "name",
+    "technique": "Equivalence Partitioning",
+    "title": "name: valid class '#Holiday'",
+    "base": {},
+    "value": "#Holiday",
+    "merge": false,
+    "replaceBase": false,
+    "expectedStatus": 201
+  },
+  {
+    "id": "TC-TAG-BV-NAME-12",
+    "rule": "name",
+    "endpoint": "POST /api/tags",
+    "field": "name",
+    "technique": "Equivalence Partitioning",
+    "title": "name: invalid class '<script>'",
+    "base": {},
+    "value": "<script>",
+    "merge": false,
+    "replaceBase": false,
+    "expectedStatus": 422
+  },
+  {
+    "id": "TC-TAG-BV-NAME-13",
+    "rule": "name",
+    "endpoint": "POST /api/tags",
+    "field": "name",
+    "technique": "Equivalence Partitioning",
+    "title": "name: invalid class 'x' OR '1'='1'",
+    "base": {},
+    "value": "x' OR '1'='1",
+    "merge": false,
+    "replaceBase": false,
+    "expectedStatus": 422
+  },
+  {
+    "id": "TC-TAG-BV-NAME-14",
+    "rule": "name",
+    "endpoint": "POST /api/tags",
+    "field": "name",
+    "technique": "Equivalence Partitioning",
+    "title": "name: invalid class 'trip/2026'",
+    "base": {},
+    "value": "trip/2026",
+    "merge": false,
+    "replaceBase": false,
+    "expectedStatus": 422
+  },
+  {
+    "id": "TC-TAG-BV-NAME-15",
+    "rule": "name",
+    "endpoint": "POST /api/tags",
+    "field": "name",
+    "technique": "Equivalence Partitioning",
+    "title": "name: invalid class '  '",
+    "base": {},
+    "value": "  ",
+    "merge": false,
+    "replaceBase": false,
+    "expectedStatus": 422
+  },
+  {
+    "id": "TC-TAG-BV-NAME-16",
+    "rule": "name",
+    "endpoint": "POST /api/tags",
+    "field": "name",
+    "technique": "Equivalence Partitioning",
+    "title": "name: invalid class '###'",
+    "base": {},
+    "value": "###",
+    "merge": false,
+    "replaceBase": false,
+    "expectedStatus": 422
+  },
+  {
+    "id": "TC-TAG-BV-COLOR-01",
+    "rule": "color",
+    "endpoint": "POST /api/tags",
+    "field": "color",
+    "technique": "Equivalence Partitioning",
+    "title": "color: valid colour '#0d9488'",
+    "base": {
+      "name": "Colour test"
+    },
+    "value": "#0d9488",
+    "merge": false,
+    "replaceBase": false,
+    "expectedStatus": 201
+  },
+  {
+    "id": "TC-TAG-BV-COLOR-02",
+    "rule": "color",
+    "endpoint": "POST /api/tags",
+    "field": "color",
+    "technique": "Equivalence Partitioning",
+    "title": "color: valid colour '#ABCDEF'",
+    "base": {
+      "name": "Colour test"
+    },
+    "value": "#ABCDEF",
+    "merge": false,
+    "replaceBase": false,
+    "expectedStatus": 201
+  },
+  {
+    "id": "TC-TAG-BV-COLOR-03",
+    "rule": "color",
+    "endpoint": "POST /api/tags",
+    "field": "color",
+    "technique": "Equivalence Partitioning",
+    "title": "color: invalid colour 'red'",
+    "base": {
+      "name": "Colour test"
+    },
+    "value": "red",
+    "merge": false,
+    "replaceBase": false,
+    "expectedStatus": 422
+  },
+  {
+    "id": "TC-TAG-BV-COLOR-04",
+    "rule": "color",
+    "endpoint": "POST /api/tags",
+    "field": "color",
+    "technique": "Equivalence Partitioning",
+    "title": "color: invalid colour '#12345'",
+    "base": {
+      "name": "Colour test"
+    },
+    "value": "#12345",
+    "merge": false,
+    "replaceBase": false,
+    "expectedStatus": 422
+  },
+  {
+    "id": "TC-TAG-BV-COLOR-05",
+    "rule": "color",
+    "endpoint": "POST /api/tags",
+    "field": "color",
+    "technique": "Equivalence Partitioning",
+    "title": "color: invalid colour '#GGGGGG'",
+    "base": {
+      "name": "Colour test"
+    },
+    "value": "#GGGGGG",
+    "merge": false,
+    "replaceBase": false,
+    "expectedStatus": 422
+  },
+  {
+    "id": "TC-TAG-BV-COLOR-06",
+    "rule": "color",
+    "endpoint": "POST /api/tags",
+    "field": "color",
+    "technique": "Equivalence Partitioning",
+    "title": "color: invalid colour '0d9488'",
+    "base": {
+      "name": "Colour test"
+    },
+    "value": "0d9488",
+    "merge": false,
+    "replaceBase": false,
+    "expectedStatus": 422
+  },
+  {
+    "id": "TC-TAG-BV-BUDGET-01",
+    "rule": "budget",
+    "endpoint": "POST /api/tags",
+    "field": "budget",
+    "technique": "Boundary Value",
+    "title": "budget: 0 (below minimum) is rejected",
+    "base": {
+      "name": "Budget test",
+      "start_date": "2026-12-19",
+      "end_date": "2026-12-30"
+    },
+    "value": "0",
+    "merge": false,
+    "replaceBase": false,
+    "expectedStatus": 422
+  },
+  {
+    "id": "TC-TAG-BV-BUDGET-02",
+    "rule": "budget",
+    "endpoint": "POST /api/tags",
+    "field": "budget",
+    "technique": "Boundary Value",
+    "title": "budget: 0.01 (minimum) is accepted",
+    "base": {
+      "name": "Budget test",
+      "start_date": "2026-12-19",
+      "end_date": "2026-12-30"
+    },
+    "value": "0.01",
+    "merge": false,
+    "replaceBase": false,
+    "expectedStatus": 201
+  },
+  {
+    "id": "TC-TAG-BV-BUDGET-03",
+    "rule": "budget",
+    "endpoint": "POST /api/tags",
+    "field": "budget",
+    "technique": "Boundary Value",
+    "title": "budget: 9999999999.99 (maximum) is accepted",
+    "base": {
+      "name": "Budget test",
+      "start_date": "2026-12-19",
+      "end_date": "2026-12-30"
+    },
+    "value": "9999999999.99",
+    "merge": false,
+    "replaceBase": false,
+    "expectedStatus": 201
+  },
+  {
+    "id": "TC-TAG-BV-BUDGET-04",
+    "rule": "budget",
+    "endpoint": "POST /api/tags",
+    "field": "budget",
+    "technique": "Boundary Value",
+    "title": "budget: 10000000000.00 (max+1) is rejected",
+    "base": {
+      "name": "Budget test",
+      "start_date": "2026-12-19",
+      "end_date": "2026-12-30"
+    },
+    "value": "10000000000.00",
+    "merge": false,
+    "replaceBase": false,
+    "expectedStatus": 422
+  },
+  {
+    "id": "TC-TAG-BV-BUDGET-05",
+    "rule": "budget",
+    "endpoint": "POST /api/tags",
+    "field": "budget",
+    "technique": "Boundary Value",
+    "title": "budget: three decimal places is rejected",
+    "base": {
+      "name": "Budget test",
+      "start_date": "2026-12-19",
+      "end_date": "2026-12-30"
+    },
+    "value": "10.005",
+    "merge": false,
+    "replaceBase": false,
+    "expectedStatus": 422
+  },
+  {
+    "id": "TC-TAG-BV-BUDGET-06",
+    "rule": "budget",
+    "endpoint": "POST /api/tags",
+    "field": "budget",
+    "technique": "Equivalence Partitioning",
+    "title": "budget: negative amount is rejected",
+    "base": {
+      "name": "Budget test",
+      "start_date": "2026-12-19",
+      "end_date": "2026-12-30"
+    },
+    "value": "-50",
+    "merge": false,
+    "replaceBase": false,
+    "expectedStatus": 422
+  },
+  {
+    "id": "TC-TAG-BV-BUDGET-07",
+    "rule": "budget",
+    "endpoint": "POST /api/tags",
+    "field": "budget",
+    "technique": "Equivalence Partitioning",
+    "title": "budget: text is rejected",
+    "base": {
+      "name": "Budget test",
+      "start_date": "2026-12-19",
+      "end_date": "2026-12-30"
+    },
+    "value": "lots",
+    "merge": false,
+    "replaceBase": false,
+    "expectedStatus": 422
+  },
+  {
+    "id": "TC-TAG-BV-TRIP-DATES-01",
+    "rule": "trip-dates",
+    "endpoint": "POST /api/tags",
+    "field": "start_date/end_date",
+    "technique": "Boundary Value",
+    "title": "trip: end one day before start is rejected",
+    "base": {
+      "name": "Dates test"
+    },
+    "value": {
+      "start_date": "2026-01-01",
+      "end_date": "2025-12-31"
+    },
+    "merge": true,
+    "replaceBase": false,
+    "expectedStatus": 422
+  },
+  {
+    "id": "TC-TAG-BV-TRIP-DATES-02",
+    "rule": "trip-dates",
+    "endpoint": "POST /api/tags",
+    "field": "start_date/end_date",
+    "technique": "Boundary Value",
+    "title": "trip: same start and end day (1-day trip) is accepted",
+    "base": {
+      "name": "Dates test"
+    },
+    "value": {
+      "start_date": "2026-01-01",
+      "end_date": "2026-01-01"
+    },
+    "merge": true,
+    "replaceBase": false,
+    "expectedStatus": 201
+  },
+  {
+    "id": "TC-TAG-BV-TRIP-DATES-03",
+    "rule": "trip-dates",
+    "endpoint": "POST /api/tags",
+    "field": "start_date/end_date",
+    "technique": "Boundary Value",
+    "title": "trip: 366 days apart (maximum) is accepted",
+    "base": {
+      "name": "Dates test"
+    },
+    "value": {
+      "start_date": "2026-01-01",
+      "end_date": "2027-01-02"
+    },
+    "merge": true,
+    "replaceBase": false,
+    "expectedStatus": 201
+  },
+  {
+    "id": "TC-TAG-BV-TRIP-DATES-04",
+    "rule": "trip-dates",
+    "endpoint": "POST /api/tags",
+    "field": "start_date/end_date",
+    "technique": "Boundary Value",
+    "title": "trip: 367 days apart (max+1) is rejected",
+    "base": {
+      "name": "Dates test"
+    },
+    "value": {
+      "start_date": "2026-01-01",
+      "end_date": "2027-01-03"
+    },
+    "merge": true,
+    "replaceBase": false,
+    "expectedStatus": 422
+  },
+  {
+    "id": "TC-TAG-BV-TRIP-DATES-05",
+    "rule": "trip-dates",
+    "endpoint": "POST /api/tags",
+    "field": "start_date/end_date",
+    "technique": "Equivalence Partitioning",
+    "title": "trip: invalid calendar date is rejected",
+    "base": {
+      "name": "Dates test"
+    },
+    "value": {
+      "start_date": "2026-02-30",
+      "end_date": "2026-03-02"
+    },
+    "merge": true,
+    "replaceBase": false,
+    "expectedStatus": 422
+  },
+  {
+    "id": "TC-TAG-BV-BUDGET-NEEDS-TRIP-01",
+    "rule": "budget-needs-trip",
+    "endpoint": "POST /api/tags",
+    "field": "budget",
+    "technique": "Equivalence Partitioning",
+    "title": "Budget without trip dates is rejected",
+    "base": {},
+    "value": {
+      "name": "No dates",
+      "budget": "5000.00"
+    },
+    "merge": true,
+    "replaceBase": true,
+    "expectedStatus": 422
+  },
+  {
+    "id": "TC-TAG-BV-BUDGET-NEEDS-TRIP-02",
+    "rule": "budget-needs-trip",
+    "endpoint": "POST /api/tags",
+    "field": "budget",
+    "technique": "Equivalence Partitioning",
+    "title": "Only a start date is rejected",
+    "base": {},
+    "value": {
+      "name": "Half trip",
+      "start_date": "2026-12-19"
+    },
+    "merge": true,
+    "replaceBase": true,
+    "expectedStatus": 422
+  },
+  {
+    "id": "TC-TAG-BV-TAG-IDS-01",
+    "rule": "tag-ids",
+    "endpoint": "POST /api/transactions",
+    "field": "tag_ids",
+    "technique": "Boundary Value",
+    "title": "tag_ids: 10 items (maximum) is accepted",
+    "base": {},
+    "value": {
+      "count": 10,
+      "factory": "tagId"
+    },
+    "merge": false,
+    "replaceBase": false,
+    "expectedStatus": 201
+  },
+  {
+    "id": "TC-TAG-BV-TAG-IDS-02",
+    "rule": "tag-ids",
+    "endpoint": "POST /api/transactions",
+    "field": "tag_ids",
+    "technique": "Boundary Value",
+    "title": "tag_ids: 11 items (max+1) is rejected",
+    "base": {},
+    "value": {
+      "count": 11,
+      "factory": "tagId"
+    },
+    "merge": false,
+    "replaceBase": false,
+    "expectedStatus": 422
+  },
+  {
+    "id": "TC-TAG-BV-BULK-IDS-01",
+    "rule": "bulk-ids",
+    "endpoint": "POST /api/tags/{id}/transactions",
+    "field": "add",
+    "technique": "Boundary Value",
+    "title": "add: 1000 items (maximum) is accepted",
+    "base": {},
+    "value": {
+      "count": 1000,
+      "factory": "uuid"
+    },
+    "merge": false,
+    "replaceBase": false,
+    "expectedStatus": 200
+  },
+  {
+    "id": "TC-TAG-BV-BULK-IDS-02",
+    "rule": "bulk-ids",
+    "endpoint": "POST /api/tags/{id}/transactions",
+    "field": "add",
+    "technique": "Boundary Value",
+    "title": "add: 1001 items (max+1) is rejected",
+    "base": {},
+    "value": {
+      "count": 1001,
+      "factory": "uuid"
+    },
+    "merge": false,
+    "replaceBase": false,
+    "expectedStatus": 422
+  }
+]

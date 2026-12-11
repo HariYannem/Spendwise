@@ -13,6 +13,7 @@ from app.api.utils import not_found, reject_nulls
 from app.core.dependencies import CurrentUser, DbSession
 from app.models.category import Category
 from app.models.enums import PaymentMethod, TransactionType
+from app.models.tag import Tag, transaction_tags
 from app.models.transaction import Transaction
 from app.schemas.transaction import (
     TransactionCreate,
@@ -23,6 +24,7 @@ from app.schemas.transaction import (
 from app.services.budget_alerts import Trigger, check_budget_alert
 from app.services.category_service import get_accessible_category
 from app.services.spending_alerts import check_new_expense
+from app.services.tag_service import resolve_tag_ids
 from app.utils.money import ZERO, money
 
 router = APIRouter(prefix="/transactions", tags=["transactions"])
@@ -49,6 +51,14 @@ def _validate_category(db: Session, user_id: uuid.UUID, category_id: uuid.UUID, 
     return category
 
 
+def _resolve_tags(db: Session, user_id: uuid.UUID, tag_ids: list[uuid.UUID]) -> list[Tag]:
+    try:
+        return resolve_tag_ids(db, user_id, tag_ids)
+    except ValueError:
+        # Same message whether it doesn't exist or belongs to someone else.
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Tag not found")
+
+
 def _get_owned_transaction(db: Session, user_id: uuid.UUID, transaction_id: uuid.UUID) -> Transaction:
     tx = db.scalar(
         select(Transaction).where(Transaction.id == transaction_id, Transaction.user_id == user_id)
@@ -71,6 +81,7 @@ def list_transactions(
     search: Annotated[str | None, Query(max_length=100)] = None,
     transaction_type: TransactionType | None = None,
     category_id: uuid.UUID | None = None,
+    tag_id: uuid.UUID | None = None,
     payment_method: PaymentMethod | None = None,
     start_date: date | None = None,
     end_date: date | None = None,
@@ -97,6 +108,10 @@ def list_transactions(
         conditions.append(Transaction.transaction_type == transaction_type.value)
     if category_id is not None:
         conditions.append(Transaction.category_id == category_id)
+    if tag_id is not None:
+        conditions.append(
+            Transaction.id.in_(select(transaction_tags.c.transaction_id).where(transaction_tags.c.tag_id == tag_id))
+        )
     if payment_method is not None:
         conditions.append(Transaction.payment_method == payment_method.value)
     if start_date is not None:
@@ -166,6 +181,7 @@ def create_transaction(
             return TransactionRead.model_validate(existing)
 
     _validate_category(db, current_user.id, payload.category_id, payload.transaction_type.value)
+    tags = _resolve_tags(db, current_user.id, payload.tag_ids)
     tx = Transaction(
         user_id=current_user.id,
         category_id=payload.category_id,
@@ -176,6 +192,7 @@ def create_transaction(
         payment_method=payload.payment_method.value if payload.payment_method else None,
         notes=payload.notes,
         idempotency_key=idempotency_key,
+        tags=tags,
     )
     db.add(tx)
     try:
@@ -222,6 +239,7 @@ def _matches_create_payload(tx: Transaction, payload: TransactionCreate) -> bool
         and tx.transaction_date == payload.transaction_date
         and tx.payment_method == (payload.payment_method.value if payload.payment_method else None)
         and tx.notes == payload.notes
+        and {t.id for t in tx.tags} == set(payload.tag_ids)
     )
 
 
@@ -242,6 +260,8 @@ def update_transaction(
     before = (tx.category_id, tx.transaction_date, tx.transaction_type)
     data = payload.model_dump(exclude_unset=True)
     reject_nulls(data, ["category_id", "description", "amount", "transaction_type", "transaction_date"])
+    tag_ids = data.pop("tag_ids", None)
+    new_tags = _resolve_tags(db, current_user.id, tag_ids) if tag_ids is not None else None
 
     new_type = data["transaction_type"].value if "transaction_type" in data else tx.transaction_type
     new_category_id = data.get("category_id", tx.category_id)
@@ -255,6 +275,8 @@ def update_transaction(
         setattr(tx, key, value)
     if new_category is not None:
         tx.category = new_category  # keep the relationship in sync with category_id
+    if new_tags is not None:
+        tx.tags = new_tags
     db.commit()
     db.refresh(tx)
     _queue_alert(background, tx)

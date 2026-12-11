@@ -39,6 +39,38 @@
       ]
     },
     {
+      "id": "tags",
+      "title": "Tags and trips",
+      "link": { "to": "/tags", "label": "Open Tags & Trips" },
+      "paragraphs": [
+        "Tags group spending that belongs together but sits in different categories, such as a holiday, a wedding or a home project. A transaction can have several tags, and tags are private to you.",
+        "A **trip** is a tag with a first day, a last day and an optional budget. Open the trip and select **Add transactions from trip dates** to see every expense in those dates that isn't tagged yet. Rent, bills and subscriptions start unticked; tick what belongs to the trip and select **Tag**.",
+        "Each tag and trip has a summary: total spent, number of expenses, spending per day, budget used, spending by category and the biggest expenses. Select **View transactions** to see the tagged transactions, or choose a tag in the **Tag** filter on Transactions. Selecting a tag on a transaction also filters the list.",
+        "Ask the Assistant about a trip or tag by name, for example “How much did my Goa trip cost?”, “What did I spend most on during the Goa trip?” or “Compare my Goa trip with my Kerala trip”. It answers from the tagged transactions, even when a description doesn't mention the trip.",
+        "In quick add, type a tag with # to pre-select it, such as “paid 2000 for dinner #goa-trip”. A tag that doesn't exist yet is created when you save the transaction."
+      ],
+      "steps": [
+        {
+          "title": "Track a trip",
+          "items": [
+            "Open **Tags & Trips** from the menu and select **New trip**.",
+            "Enter a name, the first and last day, and a budget if you want one, then select **Create trip**.",
+            "Open the trip and select **Add transactions from trip dates**.",
+            "Untick anything that wasn't part of the trip, then select **Tag**.",
+            "Check the summary to see what the trip cost against its budget."
+          ]
+        },
+        {
+          "title": "Tag a transaction",
+          "items": [
+            "Add or edit a transaction on the **Transactions** page.",
+            "In **Tags**, pick an existing tag or type a new name and press Enter.",
+            "Save the transaction. Remove a tag with the × on its chip."
+          ]
+        }
+      ]
+    },
+    {
       "id": "dashboard",
       "title": "Read your dashboard",
       "link": { "to": "/dashboard", "label": "Open dashboard" },
@@ -192,6 +224,18 @@
       "section": "goals",
       "question": "Does a savings goal move real money?",
       "answer": "No. Goal progress only reflects what you record in SpendWise. It does not move money between bank accounts."
+    },
+    {
+      "id": "trip-cost",
+      "section": "tags",
+      "question": "How do I see how much a trip cost?",
+      "answer": "Open Tags & Trips and select the trip to see its summary: total spent, spending per day, budget used and spending by category. You can also ask the Assistant, for example “How much did my Goa trip cost?”."
+    },
+    {
+      "id": "delete-tag",
+      "section": "tags",
+      "question": "Does deleting a tag delete its transactions?",
+      "answer": "No. Deleting a tag or trip only removes it from its transactions; the transactions themselves are kept."
     }
   ],
   "closing_tip": "Keep transactions up to date and review automatically filled details. Forecasts and insights are based on what has been recorded, so missing or incorrect entries can affect them."

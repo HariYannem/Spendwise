@@ -1,0 +1,822 @@
+{
+  "application": "Spendwise",
+  "generatedAt": "2026-12-10T06:29:57.744Z",
+  "commit": "9194f25",
+  "branch": "featuredev",
+  "stack": {
+    "frontend": {
+      "framework": "React ^19.0.0",
+      "build": "Vite ^6.0.7",
+      "language": "TypeScript ~5.7.2",
+      "styling": "Tailwind CSS",
+      "router": "react-router",
+      "forms": "react-hook-form + zod",
+      "http": "axios"
+    },
+    "backend": {
+      "framework": "FastAPI (Python)",
+      "orm": "SQLAlchemy 2",
+      "migrations": "Alembic",
+      "validation": "Pydantic v2"
+    },
+    "api": "REST/JSON under /api (OpenAPI at /docs); money values travel as decimal strings",
+    "database": "PostgreSQL (NUMERIC(12,2) money, UUID keys)",
+    "authentication": "Email + password (Argon2id hashes) -> JWT bearer token (60 min); frontend stores it in localStorage 'spendwise_token'",
+    "existingAutomation": "Backend: pytest + FastAPI TestClient against a real PostgreSQL test database (backend/tests). Frontend: none. End-to-end: none before this agent.",
+    "ciCd": "None found in repository",
+    "environments": "Local only (README setup); no staging/production config in the repository",
+    "reporting": "None before this agent (pytest console output only)"
+  },
+  "requirementSources": [
+    "README.md (Features, API overview, Design decisions)",
+    "backend/app/content/user_guide.json (user-facing behaviour and FAQs)",
+    "Pydantic schemas and route validation in backend/app (business rules)",
+    "No user stories, acceptance criteria or test plans exist in the repository; docs/ holds diagrams and a stress-test report only."
+  ],
+  "totals": {
+    "modules": 15,
+    "apiEndpoints": 53,
+    "pages": 14,
+    "backendTestFiles": 27
+  },
+  "frontendRoutes": [
+    {
+      "path": "/login",
+      "page": "LoginPage"
+    },
+    {
+      "path": "/register",
+      "page": "RegisterPage"
+    },
+    {
+      "path": "/dashboard",
+      "page": "DashboardPage"
+    },
+    {
+      "path": "/transactions",
+      "page": "TransactionsPage"
+    },
+    {
+      "path": "/transactions/import",
+      "page": "ImportStatementPage"
+    },
+    {
+      "path": "/tags",
+      "page": "TagsPage"
+    },
+    {
+      "path": "/budgets",
+      "page": "BudgetsPage"
+    },
+    {
+      "path": "/goals",
+      "page": "SavingsGoalsPage"
+    },
+    {
+      "path": "/reports",
+      "page": "ReportsPage"
+    },
+    {
+      "path": "/assistant",
+      "page": "AssistantPage"
+    },
+    {
+      "path": "/guide",
+      "page": "UserGuidePage"
+    },
+    {
+      "path": "/settings",
+      "page": "SettingsPage"
+    },
+    {
+      "path": "/",
+      "page": "Navigate"
+    },
+    {
+      "path": "*",
+      "page": "Navigate"
+    }
+  ],
+  "modules": [
+    {
+      "id": "AUTH",
+      "name": "Accounts and security",
+      "apis": [
+        {
+          "method": "POST",
+          "path": "/api/auth/register"
+        },
+        {
+          "method": "POST",
+          "path": "/api/auth/login"
+        },
+        {
+          "method": "GET",
+          "path": "/api/auth/me"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/auth/me"
+        },
+        {
+          "method": "POST",
+          "path": "/api/auth/change-password"
+        }
+      ],
+      "pages": [
+        {
+          "path": "/login",
+          "page": "LoginPage"
+        },
+        {
+          "path": "/register",
+          "page": "RegisterPage"
+        }
+      ],
+      "sourceFiles": [
+        "backend/app/api/routes/auth.py",
+        "backend/app/core/dependencies.py",
+        "backend/app/core/security.py",
+        "backend/app/models/user.py",
+        "backend/app/schemas/auth.py",
+        "backend/app/schemas/user.py",
+        "frontend/src/api/auth.ts",
+        "frontend/src/contexts/AuthContext.tsx",
+        "frontend/src/pages/LoginPage.tsx",
+        "frontend/src/pages/RegisterPage.tsx",
+        "frontend/src/routes/ProtectedRoute.tsx"
+      ],
+      "existingTests": [
+        {
+          "file": "backend/tests/test_auth.py",
+          "cases": 12
+        }
+      ]
+    },
+    {
+      "id": "CAT",
+      "name": "Categories",
+      "apis": [
+        {
+          "method": "GET",
+          "path": "/api/categories"
+        },
+        {
+          "method": "POST",
+          "path": "/api/categories"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/categories/{category_id}"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/categories/{category_id}"
+        }
+      ],
+      "pages": [],
+      "sourceFiles": [
+        "backend/app/api/routes/categories.py",
+        "backend/app/models/category.py",
+        "backend/app/schemas/category.py",
+        "backend/app/services/ai/categories.py",
+        "backend/app/services/ai/categorize.py",
+        "backend/app/services/category_service.py",
+        "backend/app/services/ml/category_model.py",
+        "backend/tests/test_categories.py",
+        "frontend/src/api/categories.ts",
+        "frontend/src/components/categories/CategoryManager.tsx",
+        "frontend/src/components/common/CategoryDot.tsx",
+        "frontend/src/components/dashboard/CategoryDonut.tsx",
+        "frontend/src/components/dashboard/CategoryTable.tsx",
+        "frontend/src/hooks/useCategories.ts"
+      ],
+      "existingTests": [
+        {
+          "file": "backend/tests/test_categories.py",
+          "cases": 7
+        }
+      ]
+    },
+    {
+      "id": "TXN",
+      "name": "Transactions",
+      "apis": [
+        {
+          "method": "GET",
+          "path": "/api/transactions"
+        },
+        {
+          "method": "POST",
+          "path": "/api/transactions"
+        },
+        {
+          "method": "GET",
+          "path": "/api/transactions/{transaction_id}"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/transactions/{transaction_id}"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/transactions/{transaction_id}"
+        }
+      ],
+      "pages": [
+        {
+          "path": "/transactions",
+          "page": "TransactionsPage"
+        }
+      ],
+      "sourceFiles": [
+        "backend/app/api/routes/transactions.py",
+        "backend/app/models/transaction.py",
+        "backend/app/schemas/transaction.py",
+        "frontend/src/api/transactions.ts",
+        "frontend/src/components/transactions/QuickAddBar.tsx",
+        "frontend/src/components/transactions/TransactionFiltersBar.tsx",
+        "frontend/src/components/transactions/TransactionForm.tsx",
+        "frontend/src/components/transactions/TransactionTable.tsx",
+        "frontend/src/pages/TransactionsPage.tsx"
+      ],
+      "existingTests": [
+        {
+          "file": "backend/tests/test_transactions.py",
+          "cases": 11
+        }
+      ]
+    },
+    {
+      "id": "TAG",
+      "name": "Tags & Trips",
+      "apis": [
+        {
+          "method": "GET",
+          "path": "/api/tags"
+        },
+        {
+          "method": "POST",
+          "path": "/api/tags"
+        },
+        {
+          "method": "GET",
+          "path": "/api/tags/{tag_id}"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/tags/{tag_id}"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/tags/{tag_id}"
+        },
+        {
+          "method": "GET",
+          "path": "/api/tags/{tag_id}/summary"
+        },
+        {
+          "method": "GET",
+          "path": "/api/tags/{tag_id}/candidates"
+        },
+        {
+          "method": "POST",
+          "path": "/api/tags/{tag_id}/transactions"
+        }
+      ],
+      "pages": [
+        {
+          "path": "/tags",
+          "page": "TagsPage"
+        }
+      ],
+      "sourceFiles": [
+        "backend/alembic/versions/0006_tags_and_trips.py",
+        "backend/app/api/routes/tags.py",
+        "backend/app/models/tag.py",
+        "backend/app/schemas/tag.py",
+        "backend/app/services/tag_service.py",
+        "backend/tests/test_tags.py",
+        "frontend/src/api/tags.ts",
+        "frontend/src/components/tags/TagChip.tsx",
+        "frontend/src/components/tags/TagForm.tsx",
+        "frontend/src/components/tags/TagPicker.tsx",
+        "frontend/src/components/tags/TagSummaryView.tsx",
+        "frontend/src/components/tags/TripCandidates.tsx",
+        "frontend/src/hooks/useTags.ts",
+        "frontend/src/pages/TagsPage.tsx"
+      ],
+      "existingTests": [
+        {
+          "file": "backend/tests/test_tags.py",
+          "cases": 18
+        }
+      ]
+    },
+    {
+      "id": "BUD",
+      "name": "Budgets",
+      "apis": [
+        {
+          "method": "GET",
+          "path": "/api/budgets"
+        },
+        {
+          "method": "POST",
+          "path": "/api/budgets"
+        },
+        {
+          "method": "POST",
+          "path": "/api/budgets/copy-previous"
+        },
+        {
+          "method": "GET",
+          "path": "/api/budgets/suggestions"
+        },
+        {
+          "method": "POST",
+          "path": "/api/budgets/apply-suggestions"
+        },
+        {
+          "method": "GET",
+          "path": "/api/budgets/{budget_id}"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/budgets/{budget_id}"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/budgets/{budget_id}"
+        }
+      ],
+      "pages": [
+        {
+          "path": "/budgets",
+          "page": "BudgetsPage"
+        }
+      ],
+      "sourceFiles": [
+        "backend/alembic/versions/0003_budget_alert_emails.py",
+        "backend/app/api/routes/budgets.py",
+        "backend/app/models/budget.py",
+        "backend/app/models/budget_alert.py",
+        "backend/app/schemas/budget.py",
+        "backend/app/services/budget_alerts.py",
+        "backend/app/services/budget_service.py",
+        "backend/app/services/budget_suggestions.py",
+        "backend/tests/test_budget_alerts.py",
+        "backend/tests/test_budget_suggestions.py",
+        "backend/tests/test_budgets.py",
+        "frontend/src/api/budgets.ts",
+        "frontend/src/components/budgets/BudgetCard.tsx",
+        "frontend/src/components/budgets/BudgetForm.tsx",
+        "frontend/src/components/budgets/BudgetSuggestionsPanel.tsx",
+        "frontend/src/components/dashboard/BudgetAlerts.tsx",
+        "frontend/src/pages/BudgetsPage.tsx"
+      ],
+      "existingTests": [
+        {
+          "file": "backend/tests/test_budgets.py",
+          "cases": 8
+        },
+        {
+          "file": "backend/tests/test_budget_suggestions.py",
+          "cases": 5
+        },
+        {
+          "file": "backend/tests/test_budget_alerts.py",
+          "cases": 9
+        }
+      ]
+    },
+    {
+      "id": "GOAL",
+      "name": "Savings goals",
+      "apis": [
+        {
+          "method": "GET",
+          "path": "/api/goals"
+        },
+        {
+          "method": "POST",
+          "path": "/api/goals"
+        },
+        {
+          "method": "GET",
+          "path": "/api/goals/{goal_id}"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/goals/{goal_id}"
+        },
+        {
+          "method": "POST",
+          "path": "/api/goals/{goal_id}/contribute"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/goals/{goal_id}"
+        }
+      ],
+      "pages": [
+        {
+          "path": "/goals",
+          "page": "SavingsGoalsPage"
+        }
+      ],
+      "sourceFiles": [
+        "backend/app/api/routes/goals.py",
+        "backend/app/models/savings_goal.py",
+        "backend/app/schemas/savings_goal.py",
+        "backend/app/services/goal_service.py",
+        "backend/tests/test_goals.py",
+        "frontend/src/api/goals.ts",
+        "frontend/src/components/dashboard/GoalsOverview.tsx",
+        "frontend/src/components/goals/ContributeForm.tsx",
+        "frontend/src/components/goals/GoalCard.tsx",
+        "frontend/src/components/goals/GoalForm.tsx",
+        "frontend/src/pages/SavingsGoalsPage.tsx"
+      ],
+      "existingTests": [
+        {
+          "file": "backend/tests/test_goals.py",
+          "cases": 6
+        }
+      ]
+    },
+    {
+      "id": "DASH",
+      "name": "Dashboard",
+      "apis": [
+        {
+          "method": "GET",
+          "path": "/api/dashboard"
+        }
+      ],
+      "pages": [
+        {
+          "path": "/dashboard",
+          "page": "DashboardPage"
+        }
+      ],
+      "sourceFiles": [
+        "backend/app/api/routes/dashboard.py",
+        "backend/app/schemas/dashboard.py",
+        "backend/app/services/dashboard_service.py",
+        "backend/tests/test_dashboard.py",
+        "frontend/src/api/dashboard.ts",
+        "frontend/src/components/dashboard/BudgetAlerts.tsx",
+        "frontend/src/components/dashboard/CategoryDonut.tsx",
+        "frontend/src/components/dashboard/CategoryTable.tsx",
+        "frontend/src/components/dashboard/DailySpendingChart.tsx",
+        "frontend/src/components/dashboard/GoalsOverview.tsx",
+        "frontend/src/components/dashboard/RecentTransactions.tsx",
+        "frontend/src/components/dashboard/SummaryCards.tsx",
+        "frontend/src/components/dashboard/TrendChart.tsx",
+        "frontend/src/pages/DashboardPage.tsx"
+      ],
+      "existingTests": [
+        {
+          "file": "backend/tests/test_dashboard.py",
+          "cases": 5
+        }
+      ]
+    },
+    {
+      "id": "REP",
+      "name": "Reports and monthly review",
+      "apis": [
+        {
+          "method": "GET",
+          "path": "/api/reports/monthly-review"
+        },
+        {
+          "method": "POST",
+          "path": "/api/reports/monthly-review/send"
+        },
+        {
+          "method": "GET",
+          "path": "/api/reports/monthly"
+        },
+        {
+          "method": "GET",
+          "path": "/api/reports/monthly/export"
+        }
+      ],
+      "pages": [
+        {
+          "path": "/reports",
+          "page": "ReportsPage"
+        }
+      ],
+      "sourceFiles": [
+        "backend/alembic/versions/0004_monthly_review.py",
+        "backend/app/api/routes/reports.py",
+        "backend/app/models/monthly_review.py",
+        "backend/app/schemas/report.py",
+        "backend/app/services/monthly_review.py",
+        "backend/app/services/report_service.py",
+        "backend/tests/test_monthly_review.py",
+        "docs/SpendWise-Stress-Testing-Report.docx",
+        "frontend/src/api/reports.ts",
+        "frontend/src/pages/ReportsPage.tsx"
+      ],
+      "existingTests": [
+        {
+          "file": "backend/tests/test_monthly_review.py",
+          "cases": 9
+        }
+      ]
+    },
+    {
+      "id": "FC",
+      "name": "Forecast and insights",
+      "apis": [
+        {
+          "method": "GET",
+          "path": "/api/forecast"
+        }
+      ],
+      "pages": [],
+      "sourceFiles": [
+        "backend/app/api/routes/forecast.py",
+        "backend/app/services/ai/insights.py",
+        "backend/app/services/forecast_service.py",
+        "backend/tests/test_forecast.py",
+        "frontend/src/components/ai/ForecastCard.tsx",
+        "frontend/src/components/ai/InsightsCard.tsx"
+      ],
+      "existingTests": [
+        {
+          "file": "backend/tests/test_forecast.py",
+          "cases": 6
+        }
+      ]
+    },
+    {
+      "id": "IMP",
+      "name": "Import (statements, SMS, receipts)",
+      "apis": [
+        {
+          "method": "POST",
+          "path": "/api/imports/statement"
+        }
+      ],
+      "pages": [
+        {
+          "path": "/transactions/import",
+          "page": "ImportStatementPage"
+        }
+      ],
+      "sourceFiles": [
+        "backend/app/api/routes/imports.py",
+        "backend/app/services/ai/attachments.py",
+        "backend/app/services/ai/receipts.py",
+        "backend/app/services/ml/receipt_reader.py",
+        "backend/app/services/sms_parser.py",
+        "backend/app/services/statement_import.py",
+        "backend/tests/test_assistant_attachments.py",
+        "backend/tests/test_receipt_reader.py",
+        "backend/tests/test_sms_parser.py",
+        "backend/tests/test_statement_import.py",
+        "frontend/src/api/imports.ts",
+        "frontend/src/pages/ImportStatementPage.tsx"
+      ],
+      "existingTests": [
+        {
+          "file": "backend/tests/test_statement_import.py",
+          "cases": 8
+        },
+        {
+          "file": "backend/tests/test_sms_parser.py",
+          "cases": 11
+        },
+        {
+          "file": "backend/tests/test_receipt_reader.py",
+          "cases": 10
+        },
+        {
+          "file": "backend/tests/test_assistant_attachments.py",
+          "cases": 6
+        }
+      ]
+    },
+    {
+      "id": "ML",
+      "name": "Smart entry (category model, quick add)",
+      "apis": [],
+      "pages": [],
+      "sourceFiles": [
+        "backend/app/services/ai/categorize.py",
+        "backend/app/services/ai/parse_entry.py",
+        "backend/app/services/ml/category_model.py",
+        "backend/app/services/ml/entry_parser.py",
+        "backend/app/services/ml/naive_bayes.py",
+        "backend/app/services/ml/seed_examples.py",
+        "backend/app/services/ml/text.py",
+        "backend/tests/test_parse_entry.py",
+        "frontend/src/components/transactions/QuickAddBar.tsx"
+      ],
+      "existingTests": [
+        {
+          "file": "backend/tests/test_ml.py",
+          "cases": 4
+        },
+        {
+          "file": "backend/tests/test_parse_entry.py",
+          "cases": 8
+        }
+      ]
+    },
+    {
+      "id": "AST",
+      "name": "Assistant",
+      "apis": [
+        {
+          "method": "GET",
+          "path": "/api/ai/status"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ai/parse"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ai/categorize"
+        },
+        {
+          "method": "GET",
+          "path": "/api/ai/insights"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ai/chat"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ai/chat/attachment"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ai/receipt"
+        }
+      ],
+      "pages": [
+        {
+          "path": "/assistant",
+          "page": "AssistantPage"
+        }
+      ],
+      "sourceFiles": [
+        "backend/app/services/ai/actions.py",
+        "backend/app/services/ai/agent.py",
+        "backend/app/services/ai/chat.py",
+        "backend/app/services/ai/edit_actions.py",
+        "backend/app/services/ai/guide_answer.py",
+        "backend/app/services/ml/advice.py",
+        "backend/app/services/ml/assistant.py",
+        "backend/tests/test_advice.py",
+        "backend/tests/test_assistant_actions.py",
+        "backend/tests/test_assistant_attachments.py",
+        "backend/tests/test_assistant_fix_undo.py",
+        "frontend/src/pages/AssistantPage.tsx"
+      ],
+      "existingTests": [
+        {
+          "file": "backend/tests/test_ai.py",
+          "cases": 25
+        },
+        {
+          "file": "backend/tests/test_agent.py",
+          "cases": 16
+        },
+        {
+          "file": "backend/tests/test_advice.py",
+          "cases": 8
+        },
+        {
+          "file": "backend/tests/test_assistant_actions.py",
+          "cases": 25
+        },
+        {
+          "file": "backend/tests/test_assistant_fix_undo.py",
+          "cases": 9
+        },
+        {
+          "file": "backend/tests/test_ai_providers.py",
+          "cases": 8
+        }
+      ]
+    },
+    {
+      "id": "NOTIF",
+      "name": "Notifications and alerts",
+      "apis": [],
+      "pages": [],
+      "sourceFiles": [
+        "backend/alembic/versions/0003_budget_alert_emails.py",
+        "backend/alembic/versions/0005_reminders_spending_alerts.py",
+        "backend/app/jobs/__init__.py",
+        "backend/app/jobs/scheduler.py",
+        "backend/app/models/budget_alert.py",
+        "backend/app/services/alert_context.py",
+        "backend/app/services/budget_alerts.py",
+        "backend/app/services/email.py",
+        "backend/app/services/notify.py",
+        "backend/app/services/recurring.py",
+        "backend/app/services/spending_alerts.py",
+        "backend/tests/test_alert_explainer.py",
+        "backend/tests/test_budget_alerts.py",
+        "backend/tests/test_reminders_and_spending_alerts.py",
+        "frontend/src/components/dashboard/BudgetAlerts.tsx"
+      ],
+      "existingTests": [
+        {
+          "file": "backend/tests/test_budget_alerts.py",
+          "cases": 9
+        },
+        {
+          "file": "backend/tests/test_reminders_and_spending_alerts.py",
+          "cases": 10
+        },
+        {
+          "file": "backend/tests/test_alert_explainer.py",
+          "cases": 6
+        }
+      ]
+    },
+    {
+      "id": "GUIDE",
+      "name": "User guide",
+      "apis": [
+        {
+          "method": "GET",
+          "path": "/api/guide"
+        },
+        {
+          "method": "POST",
+          "path": "/api/guide/ask"
+        }
+      ],
+      "pages": [
+        {
+          "path": "/guide",
+          "page": "UserGuidePage"
+        }
+      ],
+      "sourceFiles": [
+        "backend/app/api/routes/guide.py",
+        "backend/app/content/user_guide.json",
+        "backend/app/schemas/guide.py",
+        "backend/app/services/ai/guide_answer.py",
+        "backend/app/services/user_guide.py",
+        "backend/tests/test_guide.py",
+        "frontend/src/api/guide.ts",
+        "frontend/src/components/guide/GuideSources.tsx",
+        "frontend/src/components/guide/RichText.tsx",
+        "frontend/src/pages/UserGuidePage.tsx"
+      ],
+      "existingTests": [
+        {
+          "file": "backend/tests/test_guide.py",
+          "cases": 17
+        }
+      ]
+    },
+    {
+      "id": "PLAT",
+      "name": "Platform (app setup, DB, config, concurrency)",
+      "apis": [],
+      "pages": [],
+      "sourceFiles": [
+        "backend/alembic.ini",
+        "backend/alembic/env.py",
+        "backend/alembic/script.py.mako",
+        "backend/alembic/versions/0001_initial_schema.py",
+        "backend/alembic/versions/0002_transaction_idempotency.py",
+        "backend/alembic/versions/0003_budget_alert_emails.py",
+        "backend/alembic/versions/0004_monthly_review.py",
+        "backend/alembic/versions/0005_reminders_spending_alerts.py",
+        "backend/app/core/concurrency.py",
+        "backend/app/core/config.py",
+        "backend/app/db/__init__.py",
+        "backend/app/db/base.py",
+        "backend/app/db/seed.py",
+        "backend/app/db/session.py",
+        "backend/app/main.py",
+        "backend/requirements.txt",
+        "frontend/package-lock.json",
+        "frontend/package.json",
+        "frontend/vite.config.ts",
+        "backend/alembic/versions/0006_tags_and_trips.py"
+      ],
+      "existingTests": [
+        {
+          "file": "backend/tests/test_overload.py",
+          "cases": 6
+        }
+      ]
+    }
+  ]
+}

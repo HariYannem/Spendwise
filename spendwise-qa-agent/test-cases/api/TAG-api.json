@@ -1,0 +1,2000 @@
+{
+  "featureId": "TAG",
+  "generatedAt": "2026-12-11T02:04:19.150Z",
+  "cases": [
+    {
+      "Test Case ID": "TC-TAG-API-CREATE-TAG",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "Create a plain tag",
+      "Description": "A signed-in user creates a tag without dates.",
+      "Requirement IDs": [
+        "TAG-R01"
+      ],
+      "Preconditions": [
+        "Signed-in test user"
+      ],
+      "Test Data": "{\"name\":\"  #Wedding \",\"color\":\"#e87ba4\"}",
+      "Steps": [
+        "POST /api/tags with the test data",
+        "GET /api/tags"
+      ],
+      "Expected Result": "201; name is 'Wedding' (trimmed, # removed), colour kept, is_trip false, transaction_count 0; it appears in the list.",
+      "Actual Result": "",
+      "Priority": "P1",
+      "Severity": "Critical",
+      "Test Type": "Functional, Positive, API",
+      "Tags": [
+        "@smoke",
+        "@api",
+        "@functional",
+        "@critical",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-crud.api.spec.ts > create a plain tag",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-API-CREATE-TRIP",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "Create a trip with dates and budget",
+      "Description": "A tag with start/end dates and a budget is a trip.",
+      "Requirement IDs": [
+        "TAG-R01",
+        "TAG-R03"
+      ],
+      "Preconditions": [
+        "Signed-in test user"
+      ],
+      "Test Data": "{\"name\":\"Goa trip\",\"start_date\":\"2026-12-19\",\"end_date\":\"2026-12-30\",\"budget\":\"40000\"}",
+      "Steps": [
+        "POST /api/tags with the test data"
+      ],
+      "Expected Result": "201; is_trip true; budget '40000.00'; dates echoed.",
+      "Actual Result": "",
+      "Priority": "P1",
+      "Severity": "Critical",
+      "Test Type": "Functional, Positive, API",
+      "Tags": [
+        "@smoke",
+        "@api",
+        "@functional",
+        "@critical",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-crud.api.spec.ts > create a trip with dates and budget",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-API-LIST-ORDER",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "List shows trips first and usage totals",
+      "Description": "Trips (newest first) come before plain tags (by name), each with count and total spent.",
+      "Requirement IDs": [
+        "TAG-R01",
+        "TAG-R07"
+      ],
+      "Preconditions": [
+        "Two trips and two plain tags; one tag used on 2 expenses"
+      ],
+      "Test Data": "{\"trips\":[\"Kerala 2026-10-01\",\"Goa 2026-12-19\"],\"tags\":[\"zeta\",\"alpha\"]}",
+      "Steps": [
+        "Create the tags",
+        "Tag 2 expenses (100 + 250) with 'alpha'",
+        "GET /api/tags"
+      ],
+      "Expected Result": "Order: Goa, Kerala, alpha, zeta. alpha has transaction_count 2 and total_spent '350.00'.",
+      "Actual Result": "",
+      "Priority": "P2",
+      "Severity": "Medium",
+      "Test Type": "Functional, API, Data Validation",
+      "Tags": [
+        "@api",
+        "@functional",
+        "@regression",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-crud.api.spec.ts > list orders trips first and shows usage totals",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-API-UPDATE",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "Rename a tag and turn a trip into a plain tag",
+      "Description": "PATCH changes the name; null dates/budget turn a trip into a plain tag.",
+      "Requirement IDs": [
+        "TAG-R01",
+        "TAG-R03"
+      ],
+      "Preconditions": [
+        "A trip exists"
+      ],
+      "Test Data": "{\"name\":\"Goa holiday\",\"start_date\":null,\"end_date\":null,\"budget\":null}",
+      "Steps": [
+        "PATCH name",
+        "PATCH start_date, end_date, budget to null"
+      ],
+      "Expected Result": "200 both times; new name returned; is_trip false and budget null after the second call.",
+      "Actual Result": "",
+      "Priority": "P2",
+      "Severity": "Medium",
+      "Test Type": "Functional, Positive, API",
+      "Tags": [
+        "@api",
+        "@functional",
+        "@regression",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-crud.api.spec.ts > rename a tag and turn a trip into a plain tag",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-API-DELETE-KEEPS-TX",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "Deleting a tag keeps its transactions",
+      "Description": "The tag is removed from its transactions; the transactions remain.",
+      "Requirement IDs": [
+        "TAG-R01"
+      ],
+      "Preconditions": [
+        "A tag used on one transaction"
+      ],
+      "Test Data": "{}",
+      "Steps": [
+        "DELETE /api/tags/{id}",
+        "GET /api/transactions/{txId}",
+        "GET /api/tags/{id}"
+      ],
+      "Expected Result": "204; the transaction still exists with tags []; the tag returns 404.",
+      "Actual Result": "",
+      "Priority": "P1",
+      "Severity": "High",
+      "Test Type": "Functional, API, Data Validation",
+      "Tags": [
+        "@api",
+        "@functional",
+        "@critical",
+        "@regression",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-crud.api.spec.ts > deleting a tag keeps its transactions",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-API-DUPLICATE",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "Duplicate names are rejected regardless of case and dashes",
+      "Description": "'goa trip', 'GOA-TRIP' and 'goa_trip' clash with 'Goa trip'; renaming onto an existing name clashes too.",
+      "Requirement IDs": [
+        "TAG-R02"
+      ],
+      "Preconditions": [
+        "Tag 'Goa trip' and tag 'Other' exist"
+      ],
+      "Test Data": "{\"names\":[\"goa trip\",\"GOA-TRIP\",\"goa_trip\"]}",
+      "Steps": [
+        "POST each name",
+        "PATCH 'Other' to 'goa trip'"
+      ],
+      "Expected Result": "409 'You already have a tag with this name' each time.",
+      "Actual Result": "",
+      "Priority": "P2",
+      "Severity": "Medium",
+      "Test Type": "Negative, API, Equivalence Partitioning",
+      "Tags": [
+        "@api",
+        "@functional",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-crud.api.spec.ts > duplicate names are rejected regardless of case and dashes",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-SEC-UNAUTH",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "Tag endpoints need authentication",
+      "Description": "Requests without a token, or with an invalid one, are refused.",
+      "Requirement IDs": [
+        "TAG-R15"
+      ],
+      "Preconditions": [
+        "None"
+      ],
+      "Test Data": "{\"token\":\"none / 'invalid.token.value'\"}",
+      "Steps": [
+        "Call each tag endpoint without Authorization",
+        "Repeat with an invalid bearer token"
+      ],
+      "Expected Result": "401 for every endpoint.",
+      "Actual Result": "",
+      "Priority": "P1",
+      "Severity": "Critical",
+      "Test Type": "Security Validation, Negative, API",
+      "Tags": [
+        "@api",
+        "@security",
+        "@critical",
+        "@smoke",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-security.api.spec.ts > tag endpoints need authentication",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-SEC-ISOLATION",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "Another user's tag is not found",
+      "Description": "User B cannot read, change, delete, summarise or bulk-tag user A's tag.",
+      "Requirement IDs": [
+        "TAG-R04"
+      ],
+      "Preconditions": [
+        "Users A and B; A owns a trip"
+      ],
+      "Test Data": "{}",
+      "Steps": [
+        "As B: GET, PATCH, DELETE /api/tags/{A's id}",
+        "As B: GET summary and candidates",
+        "As B: POST /transactions on A's tag",
+        "As B: GET /api/tags"
+      ],
+      "Expected Result": "404 for each; B's list is empty; A's tag unchanged.",
+      "Actual Result": "",
+      "Priority": "P1",
+      "Severity": "Critical",
+      "Test Type": "Security Validation, Negative, API",
+      "Tags": [
+        "@api",
+        "@security",
+        "@critical",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-security.api.spec.ts > another user's tag is not found",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-SEC-FOREIGN-TAG",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "Another user's tag can't be put on your transaction",
+      "Description": "Creating or editing a transaction with someone else's tag id fails like an unknown tag.",
+      "Requirement IDs": [
+        "TAG-R04",
+        "TAG-R05"
+      ],
+      "Preconditions": [
+        "Users A and B; A owns a tag; B owns a transaction"
+      ],
+      "Test Data": "{}",
+      "Steps": [
+        "As B: POST /api/transactions with tag_ids [A's tag]",
+        "As B: PATCH own transaction with tag_ids [A's tag]"
+      ],
+      "Expected Result": "400 'Tag not found' both times; nothing changes.",
+      "Actual Result": "",
+      "Priority": "P1",
+      "Severity": "Critical",
+      "Test Type": "Security Validation, Negative, API",
+      "Tags": [
+        "@api",
+        "@security",
+        "@critical",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-security.api.spec.ts > another user's tag cannot be put on your transaction",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-SEC-FOREIGN-TX",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "Bulk tagging ignores other users' transactions",
+      "Description": "B can't tag or untag A's transactions with B's own tag.",
+      "Requirement IDs": [
+        "TAG-R04",
+        "TAG-R09"
+      ],
+      "Preconditions": [
+        "A owns a transaction; B owns a tag"
+      ],
+      "Test Data": "{}",
+      "Steps": [
+        "As B: POST /api/tags/{B tag}/transactions add [A's tx]",
+        "As A: GET the transaction"
+      ],
+      "Expected Result": "added 0; A's transaction has no tags.",
+      "Actual Result": "",
+      "Priority": "P1",
+      "Severity": "Critical",
+      "Test Type": "Security Validation, Negative, API",
+      "Tags": [
+        "@api",
+        "@security",
+        "@critical",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-security.api.spec.ts > bulk tagging ignores other users' transactions",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-API-TX-TAGS",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "Transactions carry tags",
+      "Description": "A transaction created with two tag ids returns both, sorted by name.",
+      "Requirement IDs": [
+        "TAG-R05"
+      ],
+      "Preconditions": [
+        "Tags 'work' and 'goa-trip'"
+      ],
+      "Test Data": "{\"tag_ids\":[\"work\",\"goa-trip\"]}",
+      "Steps": [
+        "POST /api/transactions with tag_ids"
+      ],
+      "Expected Result": "201; tags returned as ['goa-trip', 'work'].",
+      "Actual Result": "",
+      "Priority": "P1",
+      "Severity": "High",
+      "Test Type": "Functional, Positive, API",
+      "Tags": [
+        "@api",
+        "@functional",
+        "@smoke",
+        "@critical",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-transactions.api.spec.ts > transactions carry tags sorted by name",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-API-TX-PATCH",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "PATCH replaces, keeps or clears tags",
+      "Description": "tag_ids present replaces; absent keeps; [] clears.",
+      "Requirement IDs": [
+        "TAG-R05"
+      ],
+      "Preconditions": [
+        "A transaction tagged 'work' and 'goa-trip'"
+      ],
+      "Test Data": "{}",
+      "Steps": [
+        "PATCH tag_ids ['work']",
+        "PATCH amount only",
+        "PATCH tag_ids []"
+      ],
+      "Expected Result": "Tags: ['work'], then ['work'], then [].",
+      "Actual Result": "",
+      "Priority": "P1",
+      "Severity": "High",
+      "Test Type": "Functional, API, Equivalence Partitioning",
+      "Tags": [
+        "@api",
+        "@functional",
+        "@regression",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-transactions.api.spec.ts > patch replaces keeps or clears tags",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-API-TX-UNKNOWN-TAG",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "Unknown tag id is rejected",
+      "Description": "A random UUID as tag id fails.",
+      "Requirement IDs": [
+        "TAG-R05"
+      ],
+      "Preconditions": [
+        "Signed-in test user"
+      ],
+      "Test Data": "{\"tag_ids\":[\"<random uuid>\"]}",
+      "Steps": [
+        "POST /api/transactions with a random tag id"
+      ],
+      "Expected Result": "400 'Tag not found'; no transaction created.",
+      "Actual Result": "",
+      "Priority": "P2",
+      "Severity": "Medium",
+      "Test Type": "Negative, Error Handling, API",
+      "Tags": [
+        "@api",
+        "@functional",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-transactions.api.spec.ts > unknown tag id is rejected",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-API-FILTER",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "Filter transactions by tag",
+      "Description": "Only tagged transactions are listed and totals cover them only.",
+      "Requirement IDs": [
+        "TAG-R06"
+      ],
+      "Preconditions": [
+        "2 tagged expenses (100, 250) and 1 untagged (999)"
+      ],
+      "Test Data": "{}",
+      "Steps": [
+        "GET /api/transactions?tag_id={id}"
+      ],
+      "Expected Result": "total 2; total_expense '350.00'; untagged one absent.",
+      "Actual Result": "",
+      "Priority": "P1",
+      "Severity": "High",
+      "Test Type": "Functional, API, Data Validation",
+      "Tags": [
+        "@api",
+        "@functional",
+        "@critical",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-transactions.api.spec.ts > filter transactions by tag with matching totals",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-API-IDEMPOTENT",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "Duplicate-safe create compares tags",
+      "Description": "Same key + same tags returns the first transaction; same key + different tags is a conflict.",
+      "Requirement IDs": [
+        "TAG-R14"
+      ],
+      "Preconditions": [
+        "A tag exists"
+      ],
+      "Test Data": "{\"Idempotency-Key\":\"<uuid>\"}",
+      "Steps": [
+        "POST twice with the same key and body",
+        "POST with same key, tag_ids []"
+      ],
+      "Expected Result": "201, 201 with the same id; then 409.",
+      "Actual Result": "",
+      "Priority": "P2",
+      "Severity": "High",
+      "Test Type": "Functional, Negative, API",
+      "Tags": [
+        "@api",
+        "@regression",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-transactions.api.spec.ts > duplicate-safe create compares tags",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-INT-CANDIDATES-NOT-TRIP",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "Plain tags have no candidates",
+      "Description": "Asking for candidates of a tag without dates fails clearly.",
+      "Requirement IDs": [
+        "TAG-R08"
+      ],
+      "Preconditions": [
+        "A plain tag"
+      ],
+      "Test Data": "{}",
+      "Steps": [
+        "GET /api/tags/{id}/candidates"
+      ],
+      "Expected Result": "400 with a message mentioning trips.",
+      "Actual Result": "",
+      "Priority": "P3",
+      "Severity": "Low",
+      "Test Type": "Negative, Error Handling, API",
+      "Tags": [
+        "@api",
+        "@functional",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-trips.api.spec.ts > plain tags have no candidates",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-ERR-HANDLING",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "Malformed requests get clear errors",
+      "Description": "Wrong types, bad UUIDs and missing tags return 4xx, never 500.",
+      "Requirement IDs": [
+        "TAG-R01",
+        "TAG-R09"
+      ],
+      "Preconditions": [
+        "Signed-in test user"
+      ],
+      "Test Data": "{\"cases\":[\"name: 123\",\"body not JSON\",\"GET /api/tags/not-a-uuid\",\"GET /api/tags/<random uuid>\",\"bulk add ['x']\"]}",
+      "Steps": [
+        "Send each malformed request"
+      ],
+      "Expected Result": "422, 422, 422, 404, 422 respectively; no 5xx.",
+      "Actual Result": "",
+      "Priority": "P3",
+      "Severity": "Low",
+      "Test Type": "Error Handling, Negative, API",
+      "Tags": [
+        "@api",
+        "@functional",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-security.api.spec.ts > malformed requests get clear errors",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-PERF-SMOKE",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "Tag list and summary stay fast with 300 tagged transactions",
+      "Description": "Latency smoke check on the local environment (not a load test).",
+      "Requirement IDs": [
+        "TAG-R17"
+      ],
+      "Preconditions": [
+        "Trip with 300 tagged expenses"
+      ],
+      "Test Data": "{\"transactions\":300,\"thresholdMs\":1500,\"samples\":5}",
+      "Steps": [
+        "Create and tag 300 expenses",
+        "Time 5 calls each to GET /api/tags and GET /api/tags/{id}/summary"
+      ],
+      "Expected Result": "Slowest call of each under 1500 ms.",
+      "Actual Result": "",
+      "Priority": "P3",
+      "Severity": "Medium",
+      "Test Type": "Performance Smoke, API",
+      "Tags": [
+        "@api",
+        "@performance",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-performance.api.spec.ts > tag list and summary stay fast with 300 tagged transactions",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-BV-NAME-01",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "name: empty (min-1) is rejected",
+      "Description": "Boundary Value on POST /api/tags name (auto-derived from field rule 'name').",
+      "Requirement IDs": [
+        "TAG-R02"
+      ],
+      "Preconditions": [
+        "Signed-in test user"
+      ],
+      "Test Data": "\"\"",
+      "Steps": [
+        "Send POST /api/tags with name = the test data (other fields valid)"
+      ],
+      "Expected Result": "HTTP 422; nothing is created and the error names the problem.",
+      "Actual Result": "",
+      "Priority": "P2",
+      "Severity": "Medium",
+      "Test Type": "Boundary Value, Negative, API",
+      "Tags": [
+        "@api",
+        "@validation",
+        "@functional",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-NAME-01",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-BV-NAME-02",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "name: 1 character (min) is accepted",
+      "Description": "Boundary Value on POST /api/tags name (auto-derived from field rule 'name').",
+      "Requirement IDs": [
+        "TAG-R02"
+      ],
+      "Preconditions": [
+        "Signed-in test user"
+      ],
+      "Test Data": "\"a\"",
+      "Steps": [
+        "Send POST /api/tags with name = the test data (other fields valid)"
+      ],
+      "Expected Result": "HTTP 201; the value is saved.",
+      "Actual Result": "",
+      "Priority": "P3",
+      "Severity": "Medium",
+      "Test Type": "Boundary Value, Positive, API",
+      "Tags": [
+        "@api",
+        "@validation",
+        "@functional",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-NAME-02",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-BV-NAME-03",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "name: 40 characters (max) is accepted",
+      "Description": "Boundary Value on POST /api/tags name (auto-derived from field rule 'name').",
+      "Requirement IDs": [
+        "TAG-R02"
+      ],
+      "Preconditions": [
+        "Signed-in test user"
+      ],
+      "Test Data": "\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"",
+      "Steps": [
+        "Send POST /api/tags with name = the test data (other fields valid)"
+      ],
+      "Expected Result": "HTTP 201; the value is saved.",
+      "Actual Result": "",
+      "Priority": "P3",
+      "Severity": "Medium",
+      "Test Type": "Boundary Value, Positive, API",
+      "Tags": [
+        "@api",
+        "@validation",
+        "@functional",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-NAME-03",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-BV-NAME-04",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "name: 41 characters (max+1) is rejected",
+      "Description": "Boundary Value on POST /api/tags name (auto-derived from field rule 'name').",
+      "Requirement IDs": [
+        "TAG-R02"
+      ],
+      "Preconditions": [
+        "Signed-in test user"
+      ],
+      "Test Data": "\"ccccccccccccccccccccccccccccccccccccccccc\"",
+      "Steps": [
+        "Send POST /api/tags with name = the test data (other fields valid)"
+      ],
+      "Expected Result": "HTTP 422; nothing is created and the error names the problem.",
+      "Actual Result": "",
+      "Priority": "P2",
+      "Severity": "Medium",
+      "Test Type": "Boundary Value, Negative, API",
+      "Tags": [
+        "@api",
+        "@validation",
+        "@functional",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-NAME-04",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-BV-NAME-05",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "name: 40 characters plus surrounding spaces and # is accepted",
+      "Description": "Boundary Value on POST /api/tags name (auto-derived from field rule 'name').",
+      "Requirement IDs": [
+        "TAG-R02"
+      ],
+      "Preconditions": [
+        "Signed-in test user"
+      ],
+      "Test Data": "\" #dddddddddddddddddddddddddddddddddddddddd  \"",
+      "Steps": [
+        "Send POST /api/tags with name = the test data (other fields valid)"
+      ],
+      "Expected Result": "HTTP 201; the value is saved.",
+      "Actual Result": "",
+      "Priority": "P3",
+      "Severity": "Medium",
+      "Test Type": "Boundary Value, Positive, API",
+      "Tags": [
+        "@api",
+        "@validation",
+        "@functional",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-NAME-05",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-BV-NAME-06",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "name: valid class 'Goa trip'",
+      "Description": "Equivalence Partitioning on POST /api/tags name (auto-derived from field rule 'name').",
+      "Requirement IDs": [
+        "TAG-R02"
+      ],
+      "Preconditions": [
+        "Signed-in test user"
+      ],
+      "Test Data": "\"Goa trip\"",
+      "Steps": [
+        "Send POST /api/tags with name = the test data (other fields valid)"
+      ],
+      "Expected Result": "HTTP 201; the value is saved.",
+      "Actual Result": "",
+      "Priority": "P3",
+      "Severity": "Medium",
+      "Test Type": "Equivalence Partitioning, Positive, API",
+      "Tags": [
+        "@api",
+        "@validation",
+        "@functional",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-NAME-06",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-BV-NAME-07",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "name: valid class 'goa-trip'",
+      "Description": "Equivalence Partitioning on POST /api/tags name (auto-derived from field rule 'name').",
+      "Requirement IDs": [
+        "TAG-R02"
+      ],
+      "Preconditions": [
+        "Signed-in test user"
+      ],
+      "Test Data": "\"goa-trip\"",
+      "Steps": [
+        "Send POST /api/tags with name = the test data (other fields valid)"
+      ],
+      "Expected Result": "HTTP 201; the value is saved.",
+      "Actual Result": "",
+      "Priority": "P3",
+      "Severity": "Medium",
+      "Test Type": "Equivalence Partitioning, Positive, API",
+      "Tags": [
+        "@api",
+        "@validation",
+        "@functional",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-NAME-07",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-BV-NAME-08",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "name: valid class 'Sister's wedding'",
+      "Description": "Equivalence Partitioning on POST /api/tags name (auto-derived from field rule 'name').",
+      "Requirement IDs": [
+        "TAG-R02"
+      ],
+      "Preconditions": [
+        "Signed-in test user"
+      ],
+      "Test Data": "\"Sister's wedding\"",
+      "Steps": [
+        "Send POST /api/tags with name = the test data (other fields valid)"
+      ],
+      "Expected Result": "HTTP 201; the value is saved.",
+      "Actual Result": "",
+      "Priority": "P3",
+      "Severity": "Medium",
+      "Test Type": "Equivalence Partitioning, Positive, API",
+      "Tags": [
+        "@api",
+        "@validation",
+        "@functional",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-NAME-08",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-BV-NAME-09",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "name: valid class 'R&D_offsite 2026'",
+      "Description": "Equivalence Partitioning on POST /api/tags name (auto-derived from field rule 'name').",
+      "Requirement IDs": [
+        "TAG-R02"
+      ],
+      "Preconditions": [
+        "Signed-in test user"
+      ],
+      "Test Data": "\"R&D_offsite 2026\"",
+      "Steps": [
+        "Send POST /api/tags with name = the test data (other fields valid)"
+      ],
+      "Expected Result": "HTTP 201; the value is saved.",
+      "Actual Result": "",
+      "Priority": "P3",
+      "Severity": "Medium",
+      "Test Type": "Equivalence Partitioning, Positive, API",
+      "Tags": [
+        "@api",
+        "@validation",
+        "@functional",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-NAME-09",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-BV-NAME-10",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "name: valid class 'Café Paris'",
+      "Description": "Equivalence Partitioning on POST /api/tags name (auto-derived from field rule 'name').",
+      "Requirement IDs": [
+        "TAG-R02"
+      ],
+      "Preconditions": [
+        "Signed-in test user"
+      ],
+      "Test Data": "\"Café Paris\"",
+      "Steps": [
+        "Send POST /api/tags with name = the test data (other fields valid)"
+      ],
+      "Expected Result": "HTTP 201; the value is saved.",
+      "Actual Result": "",
+      "Priority": "P3",
+      "Severity": "Medium",
+      "Test Type": "Equivalence Partitioning, Positive, API",
+      "Tags": [
+        "@api",
+        "@validation",
+        "@functional",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-NAME-10",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-BV-NAME-11",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "name: valid class '#Holiday'",
+      "Description": "Equivalence Partitioning on POST /api/tags name (auto-derived from field rule 'name').",
+      "Requirement IDs": [
+        "TAG-R02"
+      ],
+      "Preconditions": [
+        "Signed-in test user"
+      ],
+      "Test Data": "\"#Holiday\"",
+      "Steps": [
+        "Send POST /api/tags with name = the test data (other fields valid)"
+      ],
+      "Expected Result": "HTTP 201; the value is saved.",
+      "Actual Result": "",
+      "Priority": "P3",
+      "Severity": "Medium",
+      "Test Type": "Equivalence Partitioning, Positive, API",
+      "Tags": [
+        "@api",
+        "@validation",
+        "@functional",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-NAME-11",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-BV-NAME-12",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "name: invalid class '<script>'",
+      "Description": "Equivalence Partitioning on POST /api/tags name (auto-derived from field rule 'name').",
+      "Requirement IDs": [
+        "TAG-R02"
+      ],
+      "Preconditions": [
+        "Signed-in test user"
+      ],
+      "Test Data": "\"<script>\"",
+      "Steps": [
+        "Send POST /api/tags with name = the test data (other fields valid)"
+      ],
+      "Expected Result": "HTTP 422; nothing is created and the error names the problem.",
+      "Actual Result": "",
+      "Priority": "P2",
+      "Severity": "Medium",
+      "Test Type": "Equivalence Partitioning, Negative, API",
+      "Tags": [
+        "@api",
+        "@validation",
+        "@functional",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-NAME-12",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-BV-NAME-13",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "name: invalid class 'x' OR '1'='1'",
+      "Description": "Equivalence Partitioning on POST /api/tags name (auto-derived from field rule 'name').",
+      "Requirement IDs": [
+        "TAG-R02"
+      ],
+      "Preconditions": [
+        "Signed-in test user"
+      ],
+      "Test Data": "\"x' OR '1'='1\"",
+      "Steps": [
+        "Send POST /api/tags with name = the test data (other fields valid)"
+      ],
+      "Expected Result": "HTTP 422; nothing is created and the error names the problem.",
+      "Actual Result": "",
+      "Priority": "P2",
+      "Severity": "Medium",
+      "Test Type": "Equivalence Partitioning, Negative, API",
+      "Tags": [
+        "@api",
+        "@validation",
+        "@functional",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-NAME-13",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-BV-NAME-14",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "name: invalid class 'trip/2026'",
+      "Description": "Equivalence Partitioning on POST /api/tags name (auto-derived from field rule 'name').",
+      "Requirement IDs": [
+        "TAG-R02"
+      ],
+      "Preconditions": [
+        "Signed-in test user"
+      ],
+      "Test Data": "\"trip/2026\"",
+      "Steps": [
+        "Send POST /api/tags with name = the test data (other fields valid)"
+      ],
+      "Expected Result": "HTTP 422; nothing is created and the error names the problem.",
+      "Actual Result": "",
+      "Priority": "P2",
+      "Severity": "Medium",
+      "Test Type": "Equivalence Partitioning, Negative, API",
+      "Tags": [
+        "@api",
+        "@validation",
+        "@functional",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-NAME-14",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-BV-NAME-15",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "name: invalid class '  '",
+      "Description": "Equivalence Partitioning on POST /api/tags name (auto-derived from field rule 'name').",
+      "Requirement IDs": [
+        "TAG-R02"
+      ],
+      "Preconditions": [
+        "Signed-in test user"
+      ],
+      "Test Data": "\"  \"",
+      "Steps": [
+        "Send POST /api/tags with name = the test data (other fields valid)"
+      ],
+      "Expected Result": "HTTP 422; nothing is created and the error names the problem.",
+      "Actual Result": "",
+      "Priority": "P2",
+      "Severity": "Medium",
+      "Test Type": "Equivalence Partitioning, Negative, API",
+      "Tags": [
+        "@api",
+        "@validation",
+        "@functional",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-NAME-15",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-BV-NAME-16",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "name: invalid class '###'",
+      "Description": "Equivalence Partitioning on POST /api/tags name (auto-derived from field rule 'name').",
+      "Requirement IDs": [
+        "TAG-R02"
+      ],
+      "Preconditions": [
+        "Signed-in test user"
+      ],
+      "Test Data": "\"###\"",
+      "Steps": [
+        "Send POST /api/tags with name = the test data (other fields valid)"
+      ],
+      "Expected Result": "HTTP 422; nothing is created and the error names the problem.",
+      "Actual Result": "",
+      "Priority": "P2",
+      "Severity": "Medium",
+      "Test Type": "Equivalence Partitioning, Negative, API",
+      "Tags": [
+        "@api",
+        "@validation",
+        "@functional",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-NAME-16",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-BV-COLOR-01",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "color: valid colour '#0d9488'",
+      "Description": "Equivalence Partitioning on POST /api/tags color (auto-derived from field rule 'color').",
+      "Requirement IDs": [
+        "TAG-R01"
+      ],
+      "Preconditions": [
+        "Signed-in test user"
+      ],
+      "Test Data": "\"#0d9488\"",
+      "Steps": [
+        "Send POST /api/tags with color = the test data (other fields valid)"
+      ],
+      "Expected Result": "HTTP 201; the value is saved.",
+      "Actual Result": "",
+      "Priority": "P3",
+      "Severity": "Medium",
+      "Test Type": "Equivalence Partitioning, Positive, API",
+      "Tags": [
+        "@api",
+        "@validation",
+        "@functional",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-COLOR-01",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-BV-COLOR-02",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "color: valid colour '#ABCDEF'",
+      "Description": "Equivalence Partitioning on POST /api/tags color (auto-derived from field rule 'color').",
+      "Requirement IDs": [
+        "TAG-R01"
+      ],
+      "Preconditions": [
+        "Signed-in test user"
+      ],
+      "Test Data": "\"#ABCDEF\"",
+      "Steps": [
+        "Send POST /api/tags with color = the test data (other fields valid)"
+      ],
+      "Expected Result": "HTTP 201; the value is saved.",
+      "Actual Result": "",
+      "Priority": "P3",
+      "Severity": "Medium",
+      "Test Type": "Equivalence Partitioning, Positive, API",
+      "Tags": [
+        "@api",
+        "@validation",
+        "@functional",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-COLOR-02",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-BV-COLOR-03",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "color: invalid colour 'red'",
+      "Description": "Equivalence Partitioning on POST /api/tags color (auto-derived from field rule 'color').",
+      "Requirement IDs": [
+        "TAG-R01"
+      ],
+      "Preconditions": [
+        "Signed-in test user"
+      ],
+      "Test Data": "\"red\"",
+      "Steps": [
+        "Send POST /api/tags with color = the test data (other fields valid)"
+      ],
+      "Expected Result": "HTTP 422; nothing is created and the error names the problem.",
+      "Actual Result": "",
+      "Priority": "P2",
+      "Severity": "Medium",
+      "Test Type": "Equivalence Partitioning, Negative, API",
+      "Tags": [
+        "@api",
+        "@validation",
+        "@functional",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-COLOR-03",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-BV-COLOR-04",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "color: invalid colour '#12345'",
+      "Description": "Equivalence Partitioning on POST /api/tags color (auto-derived from field rule 'color').",
+      "Requirement IDs": [
+        "TAG-R01"
+      ],
+      "Preconditions": [
+        "Signed-in test user"
+      ],
+      "Test Data": "\"#12345\"",
+      "Steps": [
+        "Send POST /api/tags with color = the test data (other fields valid)"
+      ],
+      "Expected Result": "HTTP 422; nothing is created and the error names the problem.",
+      "Actual Result": "",
+      "Priority": "P2",
+      "Severity": "Medium",
+      "Test Type": "Equivalence Partitioning, Negative, API",
+      "Tags": [
+        "@api",
+        "@validation",
+        "@functional",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-COLOR-04",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-BV-COLOR-05",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "color: invalid colour '#GGGGGG'",
+      "Description": "Equivalence Partitioning on POST /api/tags color (auto-derived from field rule 'color').",
+      "Requirement IDs": [
+        "TAG-R01"
+      ],
+      "Preconditions": [
+        "Signed-in test user"
+      ],
+      "Test Data": "\"#GGGGGG\"",
+      "Steps": [
+        "Send POST /api/tags with color = the test data (other fields valid)"
+      ],
+      "Expected Result": "HTTP 422; nothing is created and the error names the problem.",
+      "Actual Result": "",
+      "Priority": "P2",
+      "Severity": "Medium",
+      "Test Type": "Equivalence Partitioning, Negative, API",
+      "Tags": [
+        "@api",
+        "@validation",
+        "@functional",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-COLOR-05",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-BV-COLOR-06",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "color: invalid colour '0d9488'",
+      "Description": "Equivalence Partitioning on POST /api/tags color (auto-derived from field rule 'color').",
+      "Requirement IDs": [
+        "TAG-R01"
+      ],
+      "Preconditions": [
+        "Signed-in test user"
+      ],
+      "Test Data": "\"0d9488\"",
+      "Steps": [
+        "Send POST /api/tags with color = the test data (other fields valid)"
+      ],
+      "Expected Result": "HTTP 422; nothing is created and the error names the problem.",
+      "Actual Result": "",
+      "Priority": "P2",
+      "Severity": "Medium",
+      "Test Type": "Equivalence Partitioning, Negative, API",
+      "Tags": [
+        "@api",
+        "@validation",
+        "@functional",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-COLOR-06",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-BV-BUDGET-01",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "budget: 0 (below minimum) is rejected",
+      "Description": "Boundary Value on POST /api/tags budget (auto-derived from field rule 'budget').",
+      "Requirement IDs": [
+        "TAG-R03"
+      ],
+      "Preconditions": [
+        "Signed-in test user"
+      ],
+      "Test Data": "\"0\"",
+      "Steps": [
+        "Send POST /api/tags with budget = the test data (other fields valid)"
+      ],
+      "Expected Result": "HTTP 422; nothing is created and the error names the problem.",
+      "Actual Result": "",
+      "Priority": "P2",
+      "Severity": "Medium",
+      "Test Type": "Boundary Value, Negative, API",
+      "Tags": [
+        "@api",
+        "@validation",
+        "@functional",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-BUDGET-01",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-BV-BUDGET-02",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "budget: 0.01 (minimum) is accepted",
+      "Description": "Boundary Value on POST /api/tags budget (auto-derived from field rule 'budget').",
+      "Requirement IDs": [
+        "TAG-R03"
+      ],
+      "Preconditions": [
+        "Signed-in test user"
+      ],
+      "Test Data": "\"0.01\"",
+      "Steps": [
+        "Send POST /api/tags with budget = the test data (other fields valid)"
+      ],
+      "Expected Result": "HTTP 201; the value is saved.",
+      "Actual Result": "",
+      "Priority": "P3",
+      "Severity": "Medium",
+      "Test Type": "Boundary Value, Positive, API",
+      "Tags": [
+        "@api",
+        "@validation",
+        "@functional",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-BUDGET-02",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-BV-BUDGET-03",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "budget: 9999999999.99 (maximum) is accepted",
+      "Description": "Boundary Value on POST /api/tags budget (auto-derived from field rule 'budget').",
+      "Requirement IDs": [
+        "TAG-R03"
+      ],
+      "Preconditions": [
+        "Signed-in test user"
+      ],
+      "Test Data": "\"9999999999.99\"",
+      "Steps": [
+        "Send POST /api/tags with budget = the test data (other fields valid)"
+      ],
+      "Expected Result": "HTTP 201; the value is saved.",
+      "Actual Result": "",
+      "Priority": "P3",
+      "Severity": "Medium",
+      "Test Type": "Boundary Value, Positive, API",
+      "Tags": [
+        "@api",
+        "@validation",
+        "@functional",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-BUDGET-03",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-BV-BUDGET-04",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "budget: 10000000000.00 (max+1) is rejected",
+      "Description": "Boundary Value on POST /api/tags budget (auto-derived from field rule 'budget').",
+      "Requirement IDs": [
+        "TAG-R03"
+      ],
+      "Preconditions": [
+        "Signed-in test user"
+      ],
+      "Test Data": "\"10000000000.00\"",
+      "Steps": [
+        "Send POST /api/tags with budget = the test data (other fields valid)"
+      ],
+      "Expected Result": "HTTP 422; nothing is created and the error names the problem.",
+      "Actual Result": "",
+      "Priority": "P2",
+      "Severity": "Medium",
+      "Test Type": "Boundary Value, Negative, API",
+      "Tags": [
+        "@api",
+        "@validation",
+        "@functional",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-BUDGET-04",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-BV-BUDGET-05",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "budget: three decimal places is rejected",
+      "Description": "Boundary Value on POST /api/tags budget (auto-derived from field rule 'budget').",
+      "Requirement IDs": [
+        "TAG-R03"
+      ],
+      "Preconditions": [
+        "Signed-in test user"
+      ],
+      "Test Data": "\"10.005\"",
+      "Steps": [
+        "Send POST /api/tags with budget = the test data (other fields valid)"
+      ],
+      "Expected Result": "HTTP 422; nothing is created and the error names the problem.",
+      "Actual Result": "",
+      "Priority": "P2",
+      "Severity": "Medium",
+      "Test Type": "Boundary Value, Negative, API",
+      "Tags": [
+        "@api",
+        "@validation",
+        "@functional",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-BUDGET-05",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-BV-BUDGET-06",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "budget: negative amount is rejected",
+      "Description": "Equivalence Partitioning on POST /api/tags budget (auto-derived from field rule 'budget').",
+      "Requirement IDs": [
+        "TAG-R03"
+      ],
+      "Preconditions": [
+        "Signed-in test user"
+      ],
+      "Test Data": "\"-50\"",
+      "Steps": [
+        "Send POST /api/tags with budget = the test data (other fields valid)"
+      ],
+      "Expected Result": "HTTP 422; nothing is created and the error names the problem.",
+      "Actual Result": "",
+      "Priority": "P2",
+      "Severity": "Medium",
+      "Test Type": "Equivalence Partitioning, Negative, API",
+      "Tags": [
+        "@api",
+        "@validation",
+        "@functional",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-BUDGET-06",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-BV-BUDGET-07",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "budget: text is rejected",
+      "Description": "Equivalence Partitioning on POST /api/tags budget (auto-derived from field rule 'budget').",
+      "Requirement IDs": [
+        "TAG-R03"
+      ],
+      "Preconditions": [
+        "Signed-in test user"
+      ],
+      "Test Data": "\"lots\"",
+      "Steps": [
+        "Send POST /api/tags with budget = the test data (other fields valid)"
+      ],
+      "Expected Result": "HTTP 422; nothing is created and the error names the problem.",
+      "Actual Result": "",
+      "Priority": "P2",
+      "Severity": "Medium",
+      "Test Type": "Equivalence Partitioning, Negative, API",
+      "Tags": [
+        "@api",
+        "@validation",
+        "@functional",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-BUDGET-07",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-BV-TRIP-DATES-01",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "trip: end one day before start is rejected",
+      "Description": "Boundary Value on POST /api/tags start_date/end_date (auto-derived from field rule 'trip-dates').",
+      "Requirement IDs": [
+        "TAG-R03"
+      ],
+      "Preconditions": [
+        "Signed-in test user"
+      ],
+      "Test Data": "{\"start_date\":\"2026-01-01\",\"end_date\":\"2025-12-31\"}",
+      "Steps": [
+        "Send POST /api/tags with start_date/end_date = the test data (other fields valid)"
+      ],
+      "Expected Result": "HTTP 422; nothing is created and the error names the problem.",
+      "Actual Result": "",
+      "Priority": "P2",
+      "Severity": "Medium",
+      "Test Type": "Boundary Value, Negative, API",
+      "Tags": [
+        "@api",
+        "@validation",
+        "@functional",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-TRIP-DATES-01",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-BV-TRIP-DATES-02",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "trip: same start and end day (1-day trip) is accepted",
+      "Description": "Boundary Value on POST /api/tags start_date/end_date (auto-derived from field rule 'trip-dates').",
+      "Requirement IDs": [
+        "TAG-R03"
+      ],
+      "Preconditions": [
+        "Signed-in test user"
+      ],
+      "Test Data": "{\"start_date\":\"2026-01-01\",\"end_date\":\"2026-01-01\"}",
+      "Steps": [
+        "Send POST /api/tags with start_date/end_date = the test data (other fields valid)"
+      ],
+      "Expected Result": "HTTP 201; the value is saved.",
+      "Actual Result": "",
+      "Priority": "P3",
+      "Severity": "Medium",
+      "Test Type": "Boundary Value, Positive, API",
+      "Tags": [
+        "@api",
+        "@validation",
+        "@functional",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-TRIP-DATES-02",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-BV-TRIP-DATES-03",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "trip: 366 days apart (maximum) is accepted",
+      "Description": "Boundary Value on POST /api/tags start_date/end_date (auto-derived from field rule 'trip-dates').",
+      "Requirement IDs": [
+        "TAG-R03"
+      ],
+      "Preconditions": [
+        "Signed-in test user"
+      ],
+      "Test Data": "{\"start_date\":\"2026-01-01\",\"end_date\":\"2027-01-02\"}",
+      "Steps": [
+        "Send POST /api/tags with start_date/end_date = the test data (other fields valid)"
+      ],
+      "Expected Result": "HTTP 201; the value is saved.",
+      "Actual Result": "",
+      "Priority": "P3",
+      "Severity": "Medium",
+      "Test Type": "Boundary Value, Positive, API",
+      "Tags": [
+        "@api",
+        "@validation",
+        "@functional",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-TRIP-DATES-03",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-BV-TRIP-DATES-04",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "trip: 367 days apart (max+1) is rejected",
+      "Description": "Boundary Value on POST /api/tags start_date/end_date (auto-derived from field rule 'trip-dates').",
+      "Requirement IDs": [
+        "TAG-R03"
+      ],
+      "Preconditions": [
+        "Signed-in test user"
+      ],
+      "Test Data": "{\"start_date\":\"2026-01-01\",\"end_date\":\"2027-01-03\"}",
+      "Steps": [
+        "Send POST /api/tags with start_date/end_date = the test data (other fields valid)"
+      ],
+      "Expected Result": "HTTP 422; nothing is created and the error names the problem.",
+      "Actual Result": "",
+      "Priority": "P2",
+      "Severity": "Medium",
+      "Test Type": "Boundary Value, Negative, API",
+      "Tags": [
+        "@api",
+        "@validation",
+        "@functional",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-TRIP-DATES-04",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-BV-TRIP-DATES-05",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "trip: invalid calendar date is rejected",
+      "Description": "Equivalence Partitioning on POST /api/tags start_date/end_date (auto-derived from field rule 'trip-dates').",
+      "Requirement IDs": [
+        "TAG-R03"
+      ],
+      "Preconditions": [
+        "Signed-in test user"
+      ],
+      "Test Data": "{\"start_date\":\"2026-02-30\",\"end_date\":\"2026-03-02\"}",
+      "Steps": [
+        "Send POST /api/tags with start_date/end_date = the test data (other fields valid)"
+      ],
+      "Expected Result": "HTTP 422; nothing is created and the error names the problem.",
+      "Actual Result": "",
+      "Priority": "P2",
+      "Severity": "Medium",
+      "Test Type": "Equivalence Partitioning, Negative, API",
+      "Tags": [
+        "@api",
+        "@validation",
+        "@functional",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-TRIP-DATES-05",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-BV-BUDGET-NEEDS-TRIP-01",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "Budget without trip dates is rejected",
+      "Description": "Equivalence Partitioning on POST /api/tags budget (auto-derived from field rule 'budget-needs-trip').",
+      "Requirement IDs": [
+        "TAG-R03"
+      ],
+      "Preconditions": [
+        "Signed-in test user"
+      ],
+      "Test Data": "{\"name\":\"No dates\",\"budget\":\"5000.00\"}",
+      "Steps": [
+        "Send POST /api/tags with budget = the test data (other fields valid)"
+      ],
+      "Expected Result": "HTTP 422; nothing is created and the error names the problem.",
+      "Actual Result": "",
+      "Priority": "P2",
+      "Severity": "Medium",
+      "Test Type": "Equivalence Partitioning, Negative, API",
+      "Tags": [
+        "@api",
+        "@validation",
+        "@functional",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-BUDGET-NEEDS-TRIP-01",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-BV-BUDGET-NEEDS-TRIP-02",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "Only a start date is rejected",
+      "Description": "Equivalence Partitioning on POST /api/tags budget (auto-derived from field rule 'budget-needs-trip').",
+      "Requirement IDs": [
+        "TAG-R03"
+      ],
+      "Preconditions": [
+        "Signed-in test user"
+      ],
+      "Test Data": "{\"name\":\"Half trip\",\"start_date\":\"2026-12-19\"}",
+      "Steps": [
+        "Send POST /api/tags with budget = the test data (other fields valid)"
+      ],
+      "Expected Result": "HTTP 422; nothing is created and the error names the problem.",
+      "Actual Result": "",
+      "Priority": "P2",
+      "Severity": "Medium",
+      "Test Type": "Equivalence Partitioning, Negative, API",
+      "Tags": [
+        "@api",
+        "@validation",
+        "@functional",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-BUDGET-NEEDS-TRIP-02",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-BV-TAG-IDS-01",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "tag_ids: 10 items (maximum) is accepted",
+      "Description": "Boundary Value on POST /api/transactions tag_ids (auto-derived from field rule 'tag-ids').",
+      "Requirement IDs": [
+        "TAG-R05"
+      ],
+      "Preconditions": [
+        "Signed-in test user"
+      ],
+      "Test Data": "{\"count\":10,\"factory\":\"tagId\"}",
+      "Steps": [
+        "Send POST /api/transactions with tag_ids = the test data (other fields valid)"
+      ],
+      "Expected Result": "HTTP 201; the value is saved.",
+      "Actual Result": "",
+      "Priority": "P3",
+      "Severity": "Medium",
+      "Test Type": "Boundary Value, Positive, API",
+      "Tags": [
+        "@api",
+        "@validation",
+        "@functional",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-TAG-IDS-01",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-BV-TAG-IDS-02",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "tag_ids: 11 items (max+1) is rejected",
+      "Description": "Boundary Value on POST /api/transactions tag_ids (auto-derived from field rule 'tag-ids').",
+      "Requirement IDs": [
+        "TAG-R05"
+      ],
+      "Preconditions": [
+        "Signed-in test user"
+      ],
+      "Test Data": "{\"count\":11,\"factory\":\"tagId\"}",
+      "Steps": [
+        "Send POST /api/transactions with tag_ids = the test data (other fields valid)"
+      ],
+      "Expected Result": "HTTP 422; nothing is created and the error names the problem.",
+      "Actual Result": "",
+      "Priority": "P2",
+      "Severity": "Medium",
+      "Test Type": "Boundary Value, Negative, API",
+      "Tags": [
+        "@api",
+        "@validation",
+        "@functional",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-TAG-IDS-02",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-BV-BULK-IDS-01",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "add: 1000 items (maximum) is accepted",
+      "Description": "Boundary Value on POST /api/tags/{id}/transactions add (auto-derived from field rule 'bulk-ids').",
+      "Requirement IDs": [
+        "TAG-R09"
+      ],
+      "Preconditions": [
+        "Signed-in test user"
+      ],
+      "Test Data": "{\"count\":1000,\"factory\":\"uuid\"}",
+      "Steps": [
+        "Send POST /api/tags/{id}/transactions with add = the test data (other fields valid)"
+      ],
+      "Expected Result": "HTTP 200; the value is saved.",
+      "Actual Result": "",
+      "Priority": "P3",
+      "Severity": "Medium",
+      "Test Type": "Boundary Value, Positive, API",
+      "Tags": [
+        "@api",
+        "@validation",
+        "@functional",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-BULK-IDS-01",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-BV-BULK-IDS-02",
+      "Feature ID": "TAG",
+      "Module": "Tags & Trips",
+      "Scenario": "add: 1001 items (max+1) is rejected",
+      "Description": "Boundary Value on POST /api/tags/{id}/transactions add (auto-derived from field rule 'bulk-ids').",
+      "Requirement IDs": [
+        "TAG-R09"
+      ],
+      "Preconditions": [
+        "Signed-in test user"
+      ],
+      "Test Data": "{\"count\":1001,\"factory\":\"uuid\"}",
+      "Steps": [
+        "Send POST /api/tags/{id}/transactions with add = the test data (other fields valid)"
+      ],
+      "Expected Result": "HTTP 422; nothing is created and the error names the problem.",
+      "Actual Result": "",
+      "Priority": "P2",
+      "Severity": "Medium",
+      "Test Type": "Boundary Value, Negative, API",
+      "Tags": [
+        "@api",
+        "@validation",
+        "@functional",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-BULK-IDS-02",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    }
+  ]
+}

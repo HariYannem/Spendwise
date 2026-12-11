@@ -1,0 +1,285 @@
+{
+  "featureId": "TAG",
+  "generatedAt": "2026-12-11T02:04:19.163Z",
+  "cases": [
+    {
+      "Test Case ID": "TC-TAG-REG-TX-NO-TAGS",
+      "Feature ID": "TAG",
+      "Module": "TXN",
+      "Scenario": "Transactions without tags behave as before",
+      "Description": "Create, edit and delete a transaction without tag_ids; response includes tags [].",
+      "Requirement IDs": [
+        "TAG-R05"
+      ],
+      "Preconditions": [
+        "Signed-in test user"
+      ],
+      "Test Data": "",
+      "Steps": [
+        "POST without tag_ids",
+        "PATCH description",
+        "DELETE"
+      ],
+      "Expected Result": "201 with tags []; 200; 204.",
+      "Actual Result": "",
+      "Priority": "P1",
+      "Severity": "Critical",
+      "Test Type": "Regression",
+      "Tags": [
+        "@regression",
+        "@api",
+        "@smoke",
+        "@critical",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/regression/transactions.regression.spec.ts > transactions without tags behave as before",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-REG-TX-TOTALS",
+      "Feature ID": "TAG",
+      "Module": "TXN",
+      "Scenario": "List totals unchanged without a tag filter",
+      "Description": "Income and expense totals include tagged and untagged rows.",
+      "Requirement IDs": [
+        "TAG-R06"
+      ],
+      "Preconditions": [
+        "Signed-in test user"
+      ],
+      "Test Data": "",
+      "Steps": [
+        "Create income 1000, expense 300 (tagged), expense 200",
+        "GET /api/transactions"
+      ],
+      "Expected Result": "total 3; total_income 1000.00; total_expense 500.00.",
+      "Actual Result": "",
+      "Priority": "P1",
+      "Severity": "High",
+      "Test Type": "Regression",
+      "Tags": [
+        "@regression",
+        "@api",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/regression/transactions.regression.spec.ts > list totals unchanged without a tag filter",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-REG-IDEMPOTENT",
+      "Feature ID": "TAG",
+      "Module": "TXN",
+      "Scenario": "Duplicate-safe create without tags",
+      "Description": "Same key and payload (no tags) returns the same transaction.",
+      "Requirement IDs": [
+        "TAG-R14"
+      ],
+      "Preconditions": [
+        "Signed-in test user"
+      ],
+      "Test Data": "",
+      "Steps": [
+        "POST twice with one Idempotency-Key"
+      ],
+      "Expected Result": "Same id; list total 1.",
+      "Actual Result": "",
+      "Priority": "P1",
+      "Severity": "High",
+      "Test Type": "Regression",
+      "Tags": [
+        "@regression",
+        "@api",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/regression/transactions.regression.spec.ts > duplicate-safe create without tags",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-REG-QUICK-ADD",
+      "Feature ID": "TAG",
+      "Module": "ML",
+      "Scenario": "Quick add without hashtags",
+      "Description": "The documented example still parses the same way.",
+      "Requirement IDs": [
+        "TAG-R10"
+      ],
+      "Preconditions": [
+        "Signed-in test user"
+      ],
+      "Test Data": "",
+      "Steps": [
+        "POST /api/ai/parse 'paid 450 for lunch at Swiggy yesterday on UPI'"
+      ],
+      "Expected Result": "amount 450.00; description 'Lunch at Swiggy'; payment upi; tags [].",
+      "Actual Result": "",
+      "Priority": "P2",
+      "Severity": "Medium",
+      "Test Type": "Regression",
+      "Tags": [
+        "@regression",
+        "@api",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/regression/transactions.regression.spec.ts > quick add without hashtags",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-REG-ASSISTANT-CATEGORY",
+      "Feature ID": "TAG",
+      "Module": "AST",
+      "Scenario": "Assistant category questions unchanged",
+      "Description": "With no tags, category spending questions answer as before.",
+      "Requirement IDs": [
+        "TAG-R11"
+      ],
+      "Preconditions": [
+        "Signed-in test user"
+      ],
+      "Test Data": "",
+      "Steps": [
+        "Create Food & Dining 450 in 2026-11",
+        "Ask 'How much did I spend on food in November 2026?'"
+      ],
+      "Expected Result": "Reply contains 'INR 450.00 on Food & Dining'.",
+      "Actual Result": "",
+      "Priority": "P2",
+      "Severity": "Medium",
+      "Test Type": "Regression",
+      "Tags": [
+        "@regression",
+        "@api",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/regression/transactions.regression.spec.ts > assistant category questions unchanged",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-REG-CSV-COLUMNS",
+      "Feature ID": "TAG",
+      "Module": "REP",
+      "Scenario": "CSV export keeps its existing columns",
+      "Description": "Existing columns keep their order; Tags is appended at the end.",
+      "Requirement IDs": [
+        "TAG-R12"
+      ],
+      "Preconditions": [
+        "Signed-in test user"
+      ],
+      "Test Data": "",
+      "Steps": [
+        "GET /api/reports/monthly/export"
+      ],
+      "Expected Result": "Header: Date,Type,Category,Description,Amount,Payment Method,Notes,Tags.",
+      "Actual Result": "",
+      "Priority": "P2",
+      "Severity": "Medium",
+      "Test Type": "Regression",
+      "Tags": [
+        "@regression",
+        "@api",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/regression/transactions.regression.spec.ts > csv export keeps its existing columns",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-REG-UI-LOGIN",
+      "Feature ID": "TAG",
+      "Module": "AUTH",
+      "Scenario": "Log in through the UI",
+      "Description": "Email/password login reaches the dashboard and the new menu item is present.",
+      "Requirement IDs": [
+        "TAG-R15",
+        "TAG-R13"
+      ],
+      "Preconditions": [
+        "Signed-in test user"
+      ],
+      "Test Data": "",
+      "Steps": [
+        "Open /login",
+        "Enter credentials of a fresh test user",
+        "Click Log in"
+      ],
+      "Expected Result": "URL /dashboard; 'Tags & Trips' menu link visible.",
+      "Actual Result": "",
+      "Priority": "P1",
+      "Severity": "Critical",
+      "Test Type": "Regression",
+      "Tags": [
+        "@regression",
+        "@ui",
+        "@smoke",
+        "@critical",
+        "@crossbrowser",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/regression/ui.regression.spec.ts > log in through the ui",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    },
+    {
+      "Test Case ID": "TC-TAG-REG-UI-ADD-TX",
+      "Feature ID": "TAG",
+      "Module": "TXN",
+      "Scenario": "Add a transaction in the UI without tags",
+      "Description": "The form still saves without tags.",
+      "Requirement IDs": [
+        "TAG-R05"
+      ],
+      "Preconditions": [
+        "Signed-in test user"
+      ],
+      "Test Data": "",
+      "Steps": [
+        "Open Add transaction",
+        "Fill amount 120, 'Coffee', Food & Dining",
+        "Save"
+      ],
+      "Expected Result": "Row 'Coffee' appears with no tag chips; '(1 matching)'.",
+      "Actual Result": "",
+      "Priority": "P1",
+      "Severity": "High",
+      "Test Type": "Regression",
+      "Tags": [
+        "@regression",
+        "@ui",
+        "@e2e",
+        "@feature-TAG"
+      ],
+      "Automation Status": "Automated",
+      "Automation Script": "automation/tests/regression/ui.regression.spec.ts > add a transaction in the ui without tags",
+      "Execution Status": "Not Run",
+      "Defect ID": "",
+      "Evidence": "",
+      "Execution Date": ""
+    }
+  ]
+}

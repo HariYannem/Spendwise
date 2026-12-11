@@ -1,0 +1,22 @@
+{
+  "defaultEnvironment": "local",
+  "retries": { "local": 1, "ci": 2 },
+  "workers": { "local": 4, "ci": 2 },
+  "timeouts": { "testMs": 45000, "expectMs": 8000, "healthCheckMs": 10000 },
+  "modes": {
+    "smoke":       { "grep": "@smoke",       "projects": ["api", "chromium"] },
+    "functional":  { "grep": "@functional",  "projects": ["api", "chromium"] },
+    "api":         { "grep": "@api",         "projects": ["api"] },
+    "integration": { "grep": "@integration", "projects": ["api", "chromium"] },
+    "e2e":         { "grep": "@e2e",         "projects": ["chromium"] },
+    "regression":  { "grep": "@regression", "projects": ["api", "chromium"] },
+    "feature":     { "grep": null,           "projects": ["api", "chromium"] },
+    "cross-browser": { "grep": "@crossbrowser", "projects": ["chromium", "firefox", "webkit"] },
+    "all":         { "grep": null,           "projects": ["api", "chromium", "firefox", "webkit"] }
+  },
+  "features": {
+    "TAG": { "name": "Tags & Trips", "grep": "@feature-TAG" }
+  },
+  "artifacts": { "screenshots": "only-on-failure", "trace": "retain-on-failure", "video": "off" },
+  "history": { "keepRuns": 50 }
+}

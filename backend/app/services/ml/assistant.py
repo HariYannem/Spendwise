@@ -20,6 +20,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models.category import Category
+from app.models.tag import Tag
 from app.models.transaction import Transaction
 from app.models.user import User
 from app.schemas.ai import ChatResponse, ToolCallSummary
@@ -32,6 +33,7 @@ from app.services.ml.entry_parser import MONTHS, find_amount
 from app.services.ml.naive_bayes import NaiveBayes
 from app.services.ml.seed_examples import SEED_EXAMPLES
 from app.services.ml.text import words
+from app.services.tag_service import build_summary, find_tags_in_text, tag_key
 from app.services.user_guide import is_how_to
 from app.utils.dates import add_months, first_day_of_month, month_range
 from app.utils.money import ZERO, money
@@ -283,6 +285,19 @@ _MERCHANT_WORDS = {
 }
 
 
+# Questions about these don't change because a tag is mentioned ("set a budget for the Goa trip"
+# is still about budgets), so they keep their usual answers.
+TAG_SKIP_INTENTS = frozenset({"modify", "budgets", "goals", "afford", "subscriptions", "forecast", "left", "save_tips"})
+_COMPARE_RE = re.compile(r"\bcompare|\bvs\.?\b|\bversus\b|\bbetween\b|\bor\b|\bmore than\b", re.I)
+_BREAKDOWN_RE = re.compile(r"\bmost\b|\bbreak ?down\b|\bcategor|\bwhere did\b|\bsplit\b", re.I)
+
+
+def find_tags(db: Session, user_id: uuid.UUID, question: str) -> list[Tag]:
+    """Tags named in the question. A tag that's also a category name ("Food") is left to the category."""
+    category_keys = {tag_key(n) for n in db.scalars(select(Category.name).where(accessible_categories_filter(user_id)))}
+    return [t for t in find_tags_in_text(db, user_id, question) if tag_key(t.name) not in category_keys]
+
+
 # --- answers -------------------------------------------------------------------------
 
 
@@ -472,6 +487,12 @@ class Assistant:
         # "How do I...?" about using the app is answered from the user guide (RAG); questions about
         # money go to the user's data. Unrecognised questions get one more try against the guide.
         how_to = is_how_to(question)
+        # A question naming one of the user's tags or trips ("How much did my Goa trip cost?") is
+        # answered from the transactions with that tag, whatever their dates or descriptions say.
+        if not how_to and intent not in TAG_SKIP_INTENTS:
+            tags = find_tags(self.db, self.user.id, question)
+            if tags:
+                return self._tag_answer(question, intent, tags)
         if how_to or intent is None:
             guide = answer_from_guide(question, strict=not how_to)
             if guide.found:
@@ -496,6 +517,78 @@ class Assistant:
         if follow:
             reply += "\n\nYou could also ask: " + " · ".join(follow[:2])
         return ChatResponse(reply=reply, data_used=self.used)
+
+    # --- tags and trips -----------------------------------------------------------------
+
+    @staticmethod
+    def _tag_label(tag: Tag) -> str:
+        if tag.is_trip and "trip" not in tag_key(tag.name).split():
+            return f"your {tag.name} trip"
+        return f"your {tag.name}" if tag.is_trip else f'"{tag.name}"'
+
+    def _tag_summary(self, tag: Tag):
+        summary = build_summary(self.db, self.user.id, tag)
+        when = f", {tag.start_date:%d %b %Y} to {tag.end_date:%d %b %Y}" if tag.is_trip else ""
+        self.used.append(ToolCallSummary(tool="tag_summary", description=f'Transactions tagged "{tag.name}"{when}'))
+        return summary
+
+    def _tag_answer(self, question: str, intent: str | None, tags: list[Tag]) -> ChatResponse:
+        if len(tags) >= 2 and _COMPARE_RE.search(question):
+            return ChatResponse(reply=self._compare_tags(tags[:2]), data_used=self.used)
+        tag = tags[0]
+        label = self._tag_label(tag)
+        s = self._tag_summary(tag)
+        if s.expense_count == 0:
+            reply = f"I didn't find any spending tagged {tag.name} yet."
+            if tag.is_trip:
+                reply += " Open Tags & Trips and use \"Add transactions from trip dates\" to tag what you spent."
+            else:
+                reply += " Add the tag to transactions from the add or edit form on the Transactions page."
+            return ChatResponse(reply=reply, data_used=self.used)
+
+        if intent == "largest":
+            lines = [f"The biggest expenses on {label}:"]
+            lines += [f"- {t.description} ({t.category.name}, {t.transaction_date:%d %b}): {self.fmt(t.amount)}"
+                      for t in s.top_expenses]
+        elif intent == "count":
+            lines = [f"{label[0].upper()}{label[1:]} has {s.expense_count} expense{'s' if s.expense_count != 1 else ''} "
+                     f"adding up to {self.fmt(s.total_spent)}."]
+        elif intent == "top_categories" or _BREAKDOWN_RE.search(question):
+            lines = [f"Where the money went on {label} (total {self.fmt(s.total_spent)}):"]
+            lines += [f"- {c.name}: {self.fmt(c.amount)} ({c.percent}%)" for c in s.by_category[:6]]
+        else:
+            if tag.is_trip:
+                when = f"{tag.start_date:%d %b} to {tag.end_date:%d %b %Y}, {s.days} day{'s' if s.days != 1 else ''}"
+                lines = [f"{label[0].upper()}{label[1:]} cost {self.fmt(s.total_spent)} across {s.expense_count} "
+                         f"expense{'s' if s.expense_count != 1 else ''} ({when}, about {self.fmt(s.per_day)} a day)."]
+            else:
+                lines = [f"You spent {self.fmt(s.total_spent)} on {label} ({s.expense_count} "
+                         f"expense{'s' if s.expense_count != 1 else ''}, {s.tag.first_date:%d %b %Y} to {s.tag.last_date:%d %b %Y})."]
+            if s.by_category:
+                lines.append("By category: " + ", ".join(f"{c.name} {self.fmt(c.amount)}" for c in s.by_category[:4]) + ".")
+            if s.budget_remaining is not None and tag.budget is not None:
+                if s.budget_remaining >= 0:
+                    lines.append(f"That's {self.fmt(s.budget_remaining)} under your {self.fmt(tag.budget)} budget ({s.budget_percent}% used).")
+                else:
+                    lines.append(f"That's {self.fmt(-s.budget_remaining)} over your {self.fmt(tag.budget)} budget ({s.budget_percent}% used).")
+        follow = [f"What did I spend most on during {label}?", f"What were the biggest expenses on {label}?"]
+        follow = [f for f in follow if f.lower().rstrip("?") not in question.lower()]
+        reply = "\n".join(lines) + "\n\nYou could also ask: " + " · ".join(follow[:2])
+        return ChatResponse(reply=reply, data_used=self.used)
+
+    def _compare_tags(self, tags: list[Tag]) -> str:
+        a, b = (self._tag_summary(t) for t in tags)
+        la, lb = (self._tag_label(t) for t in tags)
+        lines = [f"{la[0].upper()}{la[1:]}: {self.fmt(a.total_spent)} ({a.expense_count} expenses"
+                 + (f", about {self.fmt(a.per_day)} a day" if a.days else "") + ").",
+                 f"{lb[0].upper()}{lb[1:]}: {self.fmt(b.total_spent)} ({b.expense_count} expenses"
+                 + (f", about {self.fmt(b.per_day)} a day" if b.days else "") + ")."]
+        if a.total_spent != b.total_spent:
+            more, less, diff = (la, lb, a.total_spent - b.total_spent) if a.total_spent > b.total_spent else (lb, la, b.total_spent - a.total_spent)
+            lines.append(f"{more[0].upper()}{more[1:]} cost {self.fmt(diff)} more than {less}.")
+        else:
+            lines.append("They cost the same.")
+        return "\n".join(lines)
 
     # --- SW-28: advice ------------------------------------------------------------------
 

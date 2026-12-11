@@ -1,0 +1,15 @@
+node_modules/
+# Generated on every run: keep out of git unless you choose to archive a run.
+reports/html/*
+reports/json/*
+reports/csv/*
+reports/junit/*
+reports/allure/*
+reports/history/*
+evidence/screenshots/*
+evidence/traces/*
+evidence/logs/*
+evidence/test-results/
+defects/defect-reports/*
+!**/.gitkeep
+reports/ci/*

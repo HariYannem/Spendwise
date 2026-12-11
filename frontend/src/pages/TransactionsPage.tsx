@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { getErrorMessage } from "../api/client";
 import { transactionsApi } from "../api/transactions";
 import { ConfirmDialog } from "../components/common/ConfirmDialog";
@@ -16,6 +16,7 @@ import { useApi } from "../hooks/useApi";
 import { useCategories } from "../hooks/useCategories";
 import { useCurrency } from "../hooks/useCurrency";
 import { useDebounce } from "../hooks/useDebounce";
+import { useTags } from "../hooks/useTags";
 import type { ParsedTransaction, Transaction, TransactionFilters, TransactionPayload } from "../types";
 
 const DEFAULT_FILTERS: TransactionFilters = {
@@ -30,7 +31,13 @@ const AMOUNT_RE = /^\d+(\.\d{1,2})?$/;
 export function TransactionsPage() {
   const { format } = useCurrency();
   const { categories, error: categoriesError } = useCategories();
-  const [filters, setFilters] = useState<TransactionFilters>(DEFAULT_FILTERS);
+  const { tags, reload: reloadTags } = useTags();
+  // /transactions?tag=<id> opens the list filtered to one tag (linked from Tags & Trips).
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [filters, setFilters] = useState<TransactionFilters>(() => ({
+    ...DEFAULT_FILTERS,
+    tag_id: searchParams.get("tag") ?? "",
+  }));
   const [searchText, setSearchText] = useState("");
   const debouncedSearch = useDebounce(searchText);
 
@@ -56,6 +63,17 @@ export function TransactionsPage() {
   const { data, loading, error, reload } = useApi(() => transactionsApi.list(effectiveFilters), [filterKey]);
 
   const updateFilters = (patch: Partial<TransactionFilters>) => setFilters((f) => ({ ...f, ...patch, page: 1 }));
+
+  // Keep ?tag= in the address in step with the Tag filter, so the filtered list can be bookmarked.
+  useEffect(() => {
+    const current = searchParams.get("tag") ?? "";
+    if ((filters.tag_id ?? "") !== current) {
+      const next = new URLSearchParams(searchParams);
+      if (filters.tag_id) next.set("tag", filters.tag_id);
+      else next.delete("tag");
+      setSearchParams(next, { replace: true });
+    }
+  }, [filters.tag_id, searchParams, setSearchParams]);
 
   const handleSort = (column: NonNullable<TransactionFilters["sort_by"]>) => {
     setFilters((f) => ({
@@ -94,6 +112,7 @@ export function TransactionsPage() {
     }
     closeForm();
     reload();
+    reloadTags(); // usage totals changed
   };
 
   const confirmDelete = async () => {
@@ -112,7 +131,7 @@ export function TransactionsPage() {
   };
 
   const hasActiveFilters = Boolean(
-    filters.search || filters.transaction_type || filters.category_id || filters.payment_method ||
+    filters.search || filters.transaction_type || filters.category_id || filters.tag_id || filters.payment_method ||
       filters.start_date || filters.end_date || filters.min_amount || filters.max_amount,
   );
 
@@ -148,6 +167,7 @@ export function TransactionsPage() {
           setFilters(DEFAULT_FILTERS);
         }}
         categories={categories}
+        tags={tags}
       />
 
       {data && (
@@ -192,6 +212,7 @@ export function TransactionsPage() {
               setFormOpen(true);
             }}
             onDelete={setDeleting}
+            onTagClick={(tagId) => updateFilters({ tag_id: tagId })}
           />
           <Pagination
             page={data.page}
@@ -215,6 +236,8 @@ export function TransactionsPage() {
           prefill={prefill}
           onSubmit={handleSubmit}
           onCancel={closeForm}
+          tags={tags}
+          onTagsCreated={reloadTags}
         />
       </Modal>
 

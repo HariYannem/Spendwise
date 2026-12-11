@@ -1,0 +1,875 @@
+{
+  "features": {
+    "TAG": {
+      "featureName": "Tags & Trips",
+      "lastRun": "2026-12-11_02-04-18_ci_pull_request",
+      "updatedAt": "2026-12-11T02:05:34.803Z",
+      "requirements": [
+        {
+          "id": "TAG-R01",
+          "title": "Create, list, edit and delete tags",
+          "source": "README Features; user guide 'tags'",
+          "assumption": false,
+          "testCases": [
+            {
+              "id": "TC-TAG-API-CREATE-TAG",
+              "scenario": "Create a plain tag",
+              "script": "automation/tests/api/tags-crud.api.spec.ts > create a plain tag",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-API-CREATE-TRIP",
+              "scenario": "Create a trip with dates and budget",
+              "script": "automation/tests/api/tags-crud.api.spec.ts > create a trip with dates and budget",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-API-LIST-ORDER",
+              "scenario": "List shows trips first and usage totals",
+              "script": "automation/tests/api/tags-crud.api.spec.ts > list orders trips first and shows usage totals",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-API-UPDATE",
+              "scenario": "Rename a tag and turn a trip into a plain tag",
+              "script": "automation/tests/api/tags-crud.api.spec.ts > rename a tag and turn a trip into a plain tag",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-API-DELETE-KEEPS-TX",
+              "scenario": "Deleting a tag keeps its transactions",
+              "script": "automation/tests/api/tags-crud.api.spec.ts > deleting a tag keeps its transactions",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-ERR-HANDLING",
+              "scenario": "Malformed requests get clear errors",
+              "script": "automation/tests/api/tags-security.api.spec.ts > malformed requests get clear errors",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-BV-COLOR-01",
+              "scenario": "color: valid colour '#0d9488'",
+              "script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-COLOR-01",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-BV-COLOR-02",
+              "scenario": "color: valid colour '#ABCDEF'",
+              "script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-COLOR-02",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-BV-COLOR-03",
+              "scenario": "color: invalid colour 'red'",
+              "script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-COLOR-03",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-BV-COLOR-04",
+              "scenario": "color: invalid colour '#12345'",
+              "script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-COLOR-04",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-BV-COLOR-05",
+              "scenario": "color: invalid colour '#GGGGGG'",
+              "script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-COLOR-05",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-BV-COLOR-06",
+              "scenario": "color: invalid colour '0d9488'",
+              "script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-COLOR-06",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-UI-EDIT-DELETE",
+              "scenario": "Edit a trip and delete it, keeping transactions",
+              "script": "automation/tests/e2e/tags-page.e2e.spec.ts > edit a trip and delete it keeping transactions",
+              "status": "Passed",
+              "defects": null
+            }
+          ]
+        },
+        {
+          "id": "TAG-R02",
+          "title": "Tag name rules",
+          "source": "schemas/tag.py clean_tag_name; routes/tags.py",
+          "assumption": false,
+          "testCases": [
+            {
+              "id": "TC-TAG-API-DUPLICATE",
+              "scenario": "Duplicate names are rejected regardless of case and dashes",
+              "script": "automation/tests/api/tags-crud.api.spec.ts > duplicate names are rejected regardless of case and dashes",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-BV-NAME-01",
+              "scenario": "name: empty (min-1) is rejected",
+              "script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-NAME-01",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-BV-NAME-02",
+              "scenario": "name: 1 character (min) is accepted",
+              "script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-NAME-02",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-BV-NAME-03",
+              "scenario": "name: 40 characters (max) is accepted",
+              "script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-NAME-03",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-BV-NAME-04",
+              "scenario": "name: 41 characters (max+1) is rejected",
+              "script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-NAME-04",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-BV-NAME-05",
+              "scenario": "name: 40 characters plus surrounding spaces and # is accepted",
+              "script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-NAME-05",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-BV-NAME-06",
+              "scenario": "name: valid class 'Goa trip'",
+              "script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-NAME-06",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-BV-NAME-07",
+              "scenario": "name: valid class 'goa-trip'",
+              "script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-NAME-07",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-BV-NAME-08",
+              "scenario": "name: valid class 'Sister's wedding'",
+              "script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-NAME-08",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-BV-NAME-09",
+              "scenario": "name: valid class 'R&D_offsite 2026'",
+              "script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-NAME-09",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-BV-NAME-10",
+              "scenario": "name: valid class 'Café Paris'",
+              "script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-NAME-10",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-BV-NAME-11",
+              "scenario": "name: valid class '#Holiday'",
+              "script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-NAME-11",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-BV-NAME-12",
+              "scenario": "name: invalid class '<script>'",
+              "script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-NAME-12",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-BV-NAME-13",
+              "scenario": "name: invalid class 'x' OR '1'='1'",
+              "script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-NAME-13",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-BV-NAME-14",
+              "scenario": "name: invalid class 'trip/2026'",
+              "script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-NAME-14",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-BV-NAME-15",
+              "scenario": "name: invalid class '  '",
+              "script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-NAME-15",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-BV-NAME-16",
+              "scenario": "name: invalid class '###'",
+              "script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-NAME-16",
+              "status": "Passed",
+              "defects": null
+            }
+          ]
+        },
+        {
+          "id": "TAG-R03",
+          "title": "Trip rules",
+          "source": "schemas/tag.py _TripFields; user guide 'tags'",
+          "assumption": false,
+          "testCases": [
+            {
+              "id": "TC-TAG-API-CREATE-TRIP",
+              "scenario": "Create a trip with dates and budget",
+              "script": "automation/tests/api/tags-crud.api.spec.ts > create a trip with dates and budget",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-API-UPDATE",
+              "scenario": "Rename a tag and turn a trip into a plain tag",
+              "script": "automation/tests/api/tags-crud.api.spec.ts > rename a tag and turn a trip into a plain tag",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-BV-BUDGET-01",
+              "scenario": "budget: 0 (below minimum) is rejected",
+              "script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-BUDGET-01",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-BV-BUDGET-02",
+              "scenario": "budget: 0.01 (minimum) is accepted",
+              "script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-BUDGET-02",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-BV-BUDGET-03",
+              "scenario": "budget: 9999999999.99 (maximum) is accepted",
+              "script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-BUDGET-03",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-BV-BUDGET-04",
+              "scenario": "budget: 10000000000.00 (max+1) is rejected",
+              "script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-BUDGET-04",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-BV-BUDGET-05",
+              "scenario": "budget: three decimal places is rejected",
+              "script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-BUDGET-05",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-BV-BUDGET-06",
+              "scenario": "budget: negative amount is rejected",
+              "script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-BUDGET-06",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-BV-BUDGET-07",
+              "scenario": "budget: text is rejected",
+              "script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-BUDGET-07",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-BV-TRIP-DATES-01",
+              "scenario": "trip: end one day before start is rejected",
+              "script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-TRIP-DATES-01",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-BV-TRIP-DATES-02",
+              "scenario": "trip: same start and end day (1-day trip) is accepted",
+              "script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-TRIP-DATES-02",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-BV-TRIP-DATES-03",
+              "scenario": "trip: 366 days apart (maximum) is accepted",
+              "script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-TRIP-DATES-03",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-BV-TRIP-DATES-04",
+              "scenario": "trip: 367 days apart (max+1) is rejected",
+              "script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-TRIP-DATES-04",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-BV-TRIP-DATES-05",
+              "scenario": "trip: invalid calendar date is rejected",
+              "script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-TRIP-DATES-05",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-BV-BUDGET-NEEDS-TRIP-01",
+              "scenario": "Budget without trip dates is rejected",
+              "script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-BUDGET-NEEDS-TRIP-01",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-BV-BUDGET-NEEDS-TRIP-02",
+              "scenario": "Only a start date is rejected",
+              "script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-BUDGET-NEEDS-TRIP-02",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-UI-CREATE-TRIP",
+              "scenario": "Create a trip in the form, with validation",
+              "script": "automation/tests/e2e/tags-page.e2e.spec.ts > create a trip in the form with validation",
+              "status": "Passed",
+              "defects": null
+            }
+          ]
+        },
+        {
+          "id": "TAG-R04",
+          "title": "Tags are private",
+          "source": "user guide 'tags' ('tags are private to you'); README Design decisions (data isolation, 404 not 403)",
+          "assumption": false,
+          "testCases": [
+            {
+              "id": "TC-TAG-SEC-ISOLATION",
+              "scenario": "Another user's tag is not found",
+              "script": "automation/tests/api/tags-security.api.spec.ts > another user's tag is not found",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-SEC-FOREIGN-TAG",
+              "scenario": "Another user's tag can't be put on your transaction",
+              "script": "automation/tests/api/tags-security.api.spec.ts > another user's tag cannot be put on your transaction",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-SEC-FOREIGN-TX",
+              "scenario": "Bulk tagging ignores other users' transactions",
+              "script": "automation/tests/api/tags-security.api.spec.ts > bulk tagging ignores other users' transactions",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-INT-ASSISTANT-SAFETY",
+              "scenario": "Assistant ignores look-alike and foreign tags",
+              "script": "automation/tests/api/tags-integration.api.spec.ts > assistant ignores look-alike and foreign tags",
+              "status": "Passed",
+              "defects": null
+            }
+          ]
+        },
+        {
+          "id": "TAG-R05",
+          "title": "Tags on transactions",
+          "source": "README API overview (tag_ids); schemas/transaction.py",
+          "assumption": false,
+          "testCases": [
+            {
+              "id": "TC-TAG-SEC-FOREIGN-TAG",
+              "scenario": "Another user's tag can't be put on your transaction",
+              "script": "automation/tests/api/tags-security.api.spec.ts > another user's tag cannot be put on your transaction",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-API-TX-TAGS",
+              "scenario": "Transactions carry tags",
+              "script": "automation/tests/api/tags-transactions.api.spec.ts > transactions carry tags sorted by name",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-API-TX-PATCH",
+              "scenario": "PATCH replaces, keeps or clears tags",
+              "script": "automation/tests/api/tags-transactions.api.spec.ts > patch replaces keeps or clears tags",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-API-TX-UNKNOWN-TAG",
+              "scenario": "Unknown tag id is rejected",
+              "script": "automation/tests/api/tags-transactions.api.spec.ts > unknown tag id is rejected",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-BV-TAG-IDS-01",
+              "scenario": "tag_ids: 10 items (maximum) is accepted",
+              "script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-TAG-IDS-01",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-BV-TAG-IDS-02",
+              "scenario": "tag_ids: 11 items (max+1) is rejected",
+              "script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-TAG-IDS-02",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-UI-PICKER",
+              "scenario": "Tag picker adds existing and new tags",
+              "script": "automation/tests/e2e/tags-transactions.e2e.spec.ts > tag picker adds existing and new tags",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-REG-TX-NO-TAGS",
+              "scenario": "Transactions without tags behave as before",
+              "script": "automation/tests/regression/transactions.regression.spec.ts > transactions without tags behave as before",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-REG-UI-ADD-TX",
+              "scenario": "Add a transaction in the UI without tags",
+              "script": "automation/tests/regression/ui.regression.spec.ts > add a transaction in the ui without tags",
+              "status": "Passed",
+              "defects": null
+            }
+          ]
+        },
+        {
+          "id": "TAG-R06",
+          "title": "Filter transactions by tag",
+          "source": "README API overview (tag_id filter); user guide 'tags'",
+          "assumption": false,
+          "testCases": [
+            {
+              "id": "TC-TAG-API-FILTER",
+              "scenario": "Filter transactions by tag",
+              "script": "automation/tests/api/tags-transactions.api.spec.ts > filter transactions by tag with matching totals",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-UI-VIEW-TX",
+              "scenario": "View transactions opens the filtered list",
+              "script": "automation/tests/e2e/tags-transactions.e2e.spec.ts > view transactions opens the filtered list",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-UI-CHIP-FILTER",
+              "scenario": "Clicking a tag chip filters the list",
+              "script": "automation/tests/e2e/tags-transactions.e2e.spec.ts > clicking a tag chip filters the list",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-REG-TX-TOTALS",
+              "scenario": "List totals unchanged without a tag filter",
+              "script": "automation/tests/regression/transactions.regression.spec.ts > list totals unchanged without a tag filter",
+              "status": "Passed",
+              "defects": null
+            }
+          ]
+        },
+        {
+          "id": "TAG-R07",
+          "title": "Tag and trip summary",
+          "source": "README Features; user guide 'tags'",
+          "assumption": false,
+          "testCases": [
+            {
+              "id": "TC-TAG-API-LIST-ORDER",
+              "scenario": "List shows trips first and usage totals",
+              "script": "automation/tests/api/tags-crud.api.spec.ts > list orders trips first and shows usage totals",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-INT-SUMMARY",
+              "scenario": "Trip summary figures",
+              "script": "automation/tests/api/tags-trips.api.spec.ts > trip summary figures",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-UI-ADD-FROM-DATES",
+              "scenario": "Add transactions from trip dates and see the summary",
+              "script": "automation/tests/e2e/tags-page.e2e.spec.ts > add transactions from trip dates and see the summary",
+              "status": "Passed",
+              "defects": null
+            }
+          ]
+        },
+        {
+          "id": "TAG-R08",
+          "title": "Add transactions from trip dates",
+          "source": "README Features; user guide 'tags'",
+          "assumption": false,
+          "testCases": [
+            {
+              "id": "TC-TAG-INT-CANDIDATES-NOT-TRIP",
+              "scenario": "Plain tags have no candidates",
+              "script": "automation/tests/api/tags-trips.api.spec.ts > plain tags have no candidates",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-INT-CANDIDATES",
+              "scenario": "Candidates from trip dates",
+              "script": "automation/tests/api/tags-trips.api.spec.ts > candidates from trip dates",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-UI-ADD-FROM-DATES",
+              "scenario": "Add transactions from trip dates and see the summary",
+              "script": "automation/tests/e2e/tags-page.e2e.spec.ts > add transactions from trip dates and see the summary",
+              "status": "Passed",
+              "defects": null
+            }
+          ]
+        },
+        {
+          "id": "TAG-R09",
+          "title": "Bulk tag and untag",
+          "source": "README API overview POST /tags/{id}/transactions",
+          "assumption": false,
+          "testCases": [
+            {
+              "id": "TC-TAG-SEC-FOREIGN-TX",
+              "scenario": "Bulk tagging ignores other users' transactions",
+              "script": "automation/tests/api/tags-security.api.spec.ts > bulk tagging ignores other users' transactions",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-ERR-HANDLING",
+              "scenario": "Malformed requests get clear errors",
+              "script": "automation/tests/api/tags-security.api.spec.ts > malformed requests get clear errors",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-BV-BULK-IDS-01",
+              "scenario": "add: 1000 items (maximum) is accepted",
+              "script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-BULK-IDS-01",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-BV-BULK-IDS-02",
+              "scenario": "add: 1001 items (max+1) is rejected",
+              "script": "automation/tests/api/tags-validation.api.spec.ts > TC-TAG-BV-BULK-IDS-02",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-INT-BULK",
+              "scenario": "Bulk tag and untag",
+              "script": "automation/tests/api/tags-trips.api.spec.ts > bulk tag and untag",
+              "status": "Passed",
+              "defects": null
+            }
+          ]
+        },
+        {
+          "id": "TAG-R10",
+          "title": "Quick add #tags",
+          "source": "README Features; user guide 'tags'",
+          "assumption": false,
+          "testCases": [
+            {
+              "id": "TC-TAG-INT-QUICK-ADD",
+              "scenario": "Quick add reads #tags",
+              "script": "automation/tests/api/tags-integration.api.spec.ts > quick add reads hashtags",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-REG-QUICK-ADD",
+              "scenario": "Quick add without hashtags",
+              "script": "automation/tests/regression/transactions.regression.spec.ts > quick add without hashtags",
+              "status": "Passed",
+              "defects": null
+            }
+          ]
+        },
+        {
+          "id": "TAG-R11",
+          "title": "Assistant answers about tags and trips",
+          "source": "README Features; user guide 'tags'",
+          "assumption": false,
+          "testCases": [
+            {
+              "id": "TC-TAG-INT-ASSISTANT-COST",
+              "scenario": "Assistant answers a trip's cost from its tag",
+              "script": "automation/tests/api/tags-integration.api.spec.ts > assistant answers a trip's cost from its tag",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-INT-ASSISTANT-DETAIL",
+              "scenario": "Assistant gives trip breakdown and biggest expenses",
+              "script": "automation/tests/api/tags-integration.api.spec.ts > assistant gives trip breakdown and biggest expenses",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-INT-ASSISTANT-COMPARE",
+              "scenario": "Assistant compares two trips",
+              "script": "automation/tests/api/tags-integration.api.spec.ts > assistant compares two trips",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-INT-ASSISTANT-SAFETY",
+              "scenario": "Assistant ignores look-alike and foreign tags",
+              "script": "automation/tests/api/tags-integration.api.spec.ts > assistant ignores look-alike and foreign tags",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-UI-ASSISTANT",
+              "scenario": "Ask the Assistant about a trip in the UI",
+              "script": "automation/tests/e2e/tags-transactions.e2e.spec.ts > ask the assistant about a trip in the ui",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-REG-ASSISTANT-CATEGORY",
+              "scenario": "Assistant category questions unchanged",
+              "script": "automation/tests/regression/transactions.regression.spec.ts > assistant category questions unchanged",
+              "status": "Passed",
+              "defects": null
+            }
+          ]
+        },
+        {
+          "id": "TAG-R12",
+          "title": "CSV export includes tags",
+          "source": "README Features ('Tags appear in the CSV export')",
+          "assumption": false,
+          "testCases": [
+            {
+              "id": "TC-TAG-INT-CSV",
+              "scenario": "CSV export includes tags",
+              "script": "automation/tests/api/tags-integration.api.spec.ts > csv export includes tags",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-REG-CSV-COLUMNS",
+              "scenario": "CSV export keeps its existing columns",
+              "script": "automation/tests/regression/transactions.regression.spec.ts > csv export keeps its existing columns",
+              "status": "Passed",
+              "defects": null
+            }
+          ]
+        },
+        {
+          "id": "TAG-R13",
+          "title": "Tags & Trips user interface",
+          "source": "user guide 'tags' steps",
+          "assumption": false,
+          "testCases": [
+            {
+              "id": "TC-TAG-UI-NAV-EMPTY",
+              "scenario": "Tags & Trips page opens from the menu",
+              "script": "automation/tests/e2e/tags-page.e2e.spec.ts > tags and trips page opens from the menu",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-UI-CREATE-TRIP",
+              "scenario": "Create a trip in the form, with validation",
+              "script": "automation/tests/e2e/tags-page.e2e.spec.ts > create a trip in the form with validation",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-UI-ADD-FROM-DATES",
+              "scenario": "Add transactions from trip dates and see the summary",
+              "script": "automation/tests/e2e/tags-page.e2e.spec.ts > add transactions from trip dates and see the summary",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-UI-VIEW-TX",
+              "scenario": "View transactions opens the filtered list",
+              "script": "automation/tests/e2e/tags-transactions.e2e.spec.ts > view transactions opens the filtered list",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-UI-PICKER",
+              "scenario": "Tag picker adds existing and new tags",
+              "script": "automation/tests/e2e/tags-transactions.e2e.spec.ts > tag picker adds existing and new tags",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-UI-CHIP-FILTER",
+              "scenario": "Clicking a tag chip filters the list",
+              "script": "automation/tests/e2e/tags-transactions.e2e.spec.ts > clicking a tag chip filters the list",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-UI-EDIT-DELETE",
+              "scenario": "Edit a trip and delete it, keeping transactions",
+              "script": "automation/tests/e2e/tags-page.e2e.spec.ts > edit a trip and delete it keeping transactions",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-UI-ASSISTANT",
+              "scenario": "Ask the Assistant about a trip in the UI",
+              "script": "automation/tests/e2e/tags-transactions.e2e.spec.ts > ask the assistant about a trip in the ui",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-A11Y-KEYBOARD",
+              "scenario": "Tag picker works with the keyboard",
+              "script": "automation/tests/e2e/tags-a11y.e2e.spec.ts > tag picker works with the keyboard",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-XB-TRIP-FLOW",
+              "scenario": "Trip flow works in Chromium, Firefox and WebKit",
+              "script": "automation/tests/e2e/tags-page.e2e.spec.ts > create a trip in the form with validation",
+              "status": "Not Run",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-REG-UI-LOGIN",
+              "scenario": "Log in through the UI",
+              "script": "automation/tests/regression/ui.regression.spec.ts > log in through the ui",
+              "status": "Passed",
+              "defects": null
+            }
+          ]
+        },
+        {
+          "id": "TAG-R14",
+          "title": "Duplicate-safe create includes tags",
+          "source": "README API overview (Idempotency-Key)",
+          "assumption": false,
+          "testCases": [
+            {
+              "id": "TC-TAG-API-IDEMPOTENT",
+              "scenario": "Duplicate-safe create compares tags",
+              "script": "automation/tests/api/tags-transactions.api.spec.ts > duplicate-safe create compares tags",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-REG-IDEMPOTENT",
+              "scenario": "Duplicate-safe create without tags",
+              "script": "automation/tests/regression/transactions.regression.spec.ts > duplicate-safe create without tags",
+              "status": "Passed",
+              "defects": null
+            }
+          ]
+        },
+        {
+          "id": "TAG-R15",
+          "title": "Authentication",
+          "source": "README Design decisions (JWT bearer); all routes use CurrentUser",
+          "assumption": false,
+          "testCases": [
+            {
+              "id": "TC-TAG-SEC-UNAUTH",
+              "scenario": "Tag endpoints need authentication",
+              "script": "automation/tests/api/tags-security.api.spec.ts > tag endpoints need authentication",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-REG-UI-LOGIN",
+              "scenario": "Log in through the UI",
+              "script": "automation/tests/regression/ui.regression.spec.ts > log in through the ui",
+              "status": "Passed",
+              "defects": null
+            }
+          ]
+        },
+        {
+          "id": "TAG-R16",
+          "title": "Accessible and usable in supported browsers",
+          "source": "Existing UI conventions (labels, aria attributes); assumption: WCAG 2.1 AA as the target",
+          "assumption": true,
+          "testCases": [
+            {
+              "id": "TC-TAG-A11Y-AXE",
+              "scenario": "No serious accessibility violations on Tags & Trips screens",
+              "script": "automation/tests/e2e/tags-a11y.e2e.spec.ts > no serious accessibility violations on tags screens",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-A11Y-KEYBOARD",
+              "scenario": "Tag picker works with the keyboard",
+              "script": "automation/tests/e2e/tags-a11y.e2e.spec.ts > tag picker works with the keyboard",
+              "status": "Passed",
+              "defects": null
+            },
+            {
+              "id": "TC-TAG-XB-TRIP-FLOW",
+              "scenario": "Trip flow works in Chromium, Firefox and WebKit",
+              "script": "automation/tests/e2e/tags-page.e2e.spec.ts > create a trip in the form with validation",
+              "status": "Not Run",
+              "defects": null
+            }
+          ]
+        },
+        {
+          "id": "TAG-R17",
+          "title": "Responsive enough for everyday use",
+          "source": "Assumption (no performance requirement in the repository); thresholds in this file",
+          "assumption": true,
+          "testCases": [
+            {
+              "id": "TC-TAG-PERF-SMOKE",
+              "scenario": "Tag list and summary stay fast with 300 tagged transactions",
+              "script": "automation/tests/api/tags-performance.api.spec.ts > tag list and summary stay fast with 300 tagged transactions",
+              "status": "Passed",
+              "defects": null
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

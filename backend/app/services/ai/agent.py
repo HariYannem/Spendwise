@@ -46,6 +46,7 @@ from app.services.ai.guide_answer import answer_from_guide
 from app.services.ml.entry_parser import find_payment_method
 from app.services.ai.providers.base import AIRequestError, AIUnavailableError, ToolCall, ToolResult, ToolSpec
 from app.services.category_service import accessible_categories_filter
+from app.models.tag import Tag
 from app.utils.dates import add_months
 
 logger = logging.getLogger(__name__)
@@ -54,7 +55,7 @@ MAX_HISTORY = 20  # earlier messages sent to the model; older ones are dropped
 
 SYSTEM_TEMPLATE = """You are the SpendWise assistant. You answer questions about one user's own personal finances, and how to use the SpendWise app, using the tools provided.
 
-Today is {today}. This month is {this_month}, last month was {last_month}; months are always written YYYY-MM. The user's currency is {currency}. Their categories are: {categories}.
+Today is {today}. This month is {this_month}, last month was {last_month}; months are always written YYYY-MM. The user's currency is {currency}. Their categories are: {categories}. Their tags and trips are: {tags}.
 
 Rules:
 - Always use the tools to look up figures. Never guess or invent numbers. If a tool returns an error, fix the input and call it again.
@@ -62,6 +63,7 @@ Rules:
 - Prefer the ready-made lookups: compare_category_with_budget for "spending vs budget" questions, check_affordability for "can I afford" questions. Use their "result", "summary" and "verdict" fields as your conclusion.
 - You cannot save anything yourself. When the user asks to add a transaction, set a budget or put money into a savings goal, call propose_transaction, propose_budget or propose_goal_deposit once per change. Each shows the user a card with a Confirm button; nothing is saved until they press it. Then say briefly what you prepared and ask them to check and confirm. Never say it has been saved.
 - You cannot edit or delete existing transactions or goals. If asked to, say so and name the page to use (Transactions, Budgets, Goals).
+- For questions about one of the user's tags or trips (for example "How much did my Goa trip cost?"), use get_tag_summary; a trip's transactions are the ones with its tag, whatever their descriptions say.
 - For "how do I..." questions about the app, use search_user_guide.
 - Say which period and filters you used (for example "for October 2026, category Food & Dining").
 - If the tools can't answer the question, say so plainly instead of guessing.
@@ -87,9 +89,21 @@ TOOLS: list[ToolSpec] = [
                 "transaction_type": {"type": "string", "enum": ["income", "expense"]},
                 "category": {"type": "string", "description": "Exact category name from the user's list"},
                 "text": {"type": "string", "description": "Text to look for in description or notes, e.g. a merchant"},
+                "tag": {"type": "string", "description": "Only transactions with this tag, by name"},
                 "limit": {"type": "integer", "minimum": 1, "maximum": MAX_TX_RESULTS},
             },
             "required": ["start_date", "end_date"],
+            "additionalProperties": False,
+        },
+    ),
+    ToolSpec(
+        "get_tag_summary",
+        "Everything about one tag or trip: total spent, number of expenses, trip dates and length, spending per day, "
+        "budget used and remaining, spending by category and the biggest expenses. Use this for trip questions.",
+        {
+            "type": "object",
+            "properties": {"tag": {"type": "string", "description": "Tag or trip name from the user's list"}},
+            "required": ["tag"],
             "additionalProperties": False,
         },
     ),
@@ -215,6 +229,9 @@ def _system_prompt(db: Session, user: User, today: date) -> str:
         last_month=f"{add_months(today.replace(day=1), -1):%Y-%m}",
         currency=user.preferred_currency,
         categories=", ".join(dict.fromkeys(names)) or "none yet",
+        tags=", ".join(
+            db.scalars(select(Tag.name).where(Tag.user_id == user.id).order_by(Tag.name)).all()
+        ) or "none yet",
     )
 
 

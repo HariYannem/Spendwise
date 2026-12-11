@@ -126,7 +126,7 @@ def export_month_csv(db: Session, user_id: uuid.UUID, month_start: date) -> str:
 
     buffer = io.StringIO()
     writer = csv.writer(buffer)
-    writer.writerow(["Date", "Type", "Category", "Description", "Amount", "Payment Method", "Notes"])
+    writer.writerow(["Date", "Type", "Category", "Description", "Amount", "Payment Method", "Notes", "Tags"])
     for t in txs:
         writer.writerow(
             [
@@ -137,6 +137,7 @@ def export_month_csv(db: Session, user_id: uuid.UUID, month_start: date) -> str:
                 str(money(t.amount)),
                 t.payment_method or "",
                 _safe_cell(t.notes),
+                _safe_cell(", ".join(tag.name for tag in t.tags)),
             ]
         )
     return buffer.getvalue()

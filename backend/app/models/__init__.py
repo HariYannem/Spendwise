@@ -6,7 +6,11 @@ from app.models.category import Category
 from app.models.monthly_review import MonthlyReviewSent
 from app.models.notification import NotificationSent
 from app.models.savings_goal import SavingsGoal
+from app.models.tag import Tag, transaction_tags
 from app.models.transaction import Transaction
 from app.models.user import User
 
-__all__ = ["Budget", "BudgetAlert", "Category", "MonthlyReviewSent", "NotificationSent", "SavingsGoal", "Transaction", "User"]
+__all__ = [
+    "Budget", "BudgetAlert", "Category", "MonthlyReviewSent", "NotificationSent", "SavingsGoal", "Tag",
+    "Transaction", "User", "transaction_tags",
+]

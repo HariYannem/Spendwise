@@ -8,6 +8,7 @@ import { RegisterPage } from "./pages/RegisterPage";
 import { ReportsPage } from "./pages/ReportsPage";
 import { SavingsGoalsPage } from "./pages/SavingsGoalsPage";
 import { SettingsPage } from "./pages/SettingsPage";
+import { TagsPage } from "./pages/TagsPage";
 import { ImportStatementPage } from "./pages/ImportStatementPage";
 import { TransactionsPage } from "./pages/TransactionsPage";
 import { UserGuidePage } from "./pages/UserGuidePage";
@@ -26,6 +27,7 @@ export default function App() {
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/transactions" element={<TransactionsPage />} />
           <Route path="/transactions/import" element={<ImportStatementPage />} />
+          <Route path="/tags" element={<TagsPage />} />
           <Route path="/budgets" element={<BudgetsPage />} />
           <Route path="/goals" element={<SavingsGoalsPage />} />
           <Route path="/reports" element={<ReportsPage />} />

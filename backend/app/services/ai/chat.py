@@ -113,6 +113,18 @@ class ChatTools:
             conditions.append(Transaction.category_id.in_(cats))
             filters.append(f"category {category_name}")
 
+        tag_name = args.get("tag")
+        if tag_name:
+            from app.models.tag import transaction_tags
+            from app.services.tag_service import find_tag_by_name
+
+            tag = find_tag_by_name(self.db, self.user.id, str(tag_name))
+            if tag is None:
+                raise ToolInputError(f"No tag named '{tag_name}'")
+            conditions.append(Transaction.id.in_(
+                select(transaction_tags.c.transaction_id).where(transaction_tags.c.tag_id == tag.id)))
+            filters.append(f"tag {tag.name}")
+
         text = args.get("text")
         if text:
             escaped = str(text).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
@@ -151,6 +163,7 @@ class ChatTools:
                     "type": tx.transaction_type,
                     "category": tx.category.name,
                     "payment_method": tx.payment_method,
+                    "tags": [t.name for t in tx.tags],
                 }
                 for tx in rows
             ],

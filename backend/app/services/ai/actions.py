@@ -38,6 +38,7 @@ from app.services.ai.chat import ToolInputError
 from app.services.category_service import accessible_categories_filter
 from app.services.goal_service import goal_to_read
 from app.services.ml.advice import affordability
+from app.services.tag_service import build_summary, find_tag_by_name
 from app.utils.dates import add_months, days_in_month, first_day_of_month, month_range
 from app.utils.money import ZERO, money
 
@@ -293,7 +294,38 @@ def check_affordability(db: Session, user: User, args: dict[str, Any], today: da
     return data, f"Affordability of {_fmt(user, price)} this month, including savings goals"
 
 
+def get_tag_summary(db: Session, user: User, args: dict[str, Any], today: date) -> tuple[dict, str]:
+    name = args.get("tag")
+    if not isinstance(name, str) or not name.strip():
+        raise ToolInputError("tag is required")
+    tag = find_tag_by_name(db, user.id, name)
+    if tag is None:
+        raise ToolInputError(f"No tag named '{name}'")
+    s = build_summary(db, user.id, tag)
+    data = {
+        "tag": tag.name,
+        "is_trip": tag.is_trip,
+        "trip_dates": f"{tag.start_date.isoformat()} to {tag.end_date.isoformat()}" if tag.is_trip else None,
+        "total_spent": str(s.total_spent),
+        "total_income": str(s.total_income),
+        "expense_count": s.expense_count,
+        "days": s.days,
+        "spent_per_day": str(s.per_day),
+        "budget": str(money(tag.budget)) if tag.budget is not None else None,
+        "budget_remaining": str(s.budget_remaining) if s.budget_remaining is not None else None,
+        "budget_percent_used": str(s.budget_percent) if s.budget_percent is not None else None,
+        "by_category": [{"category": c.name, "amount": str(c.amount), "percent": str(c.percent)} for c in s.by_category],
+        "biggest_expenses": [
+            {"date": t.transaction_date.isoformat(), "description": t.description, "category": t.category.name,
+             "amount": str(t.amount)}
+            for t in s.top_expenses
+        ],
+    }
+    return data, f'Transactions tagged "{tag.name}"'
+
+
 READERS = {
+    "get_tag_summary": get_tag_summary,
     "compare_category_with_budget": compare_category_with_budget,
     "check_affordability": check_affordability,
 }

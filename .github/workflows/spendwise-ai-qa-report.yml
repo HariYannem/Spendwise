@@ -1,0 +1,111 @@
+# Publishes the results of "Spendwise AI QA" runs: JUnit check run and the PR summary comment.
+#
+# Why a separate workflow: the QA run executes pull request code, so it only gets a read-only
+# token. This workflow is triggered by workflow_run, runs the workflow file and code of the DEFAULT
+# branch (trusted), and treats the downloaded artifact as untrusted data: it never executes code
+# from the artifact, renders the comment with the default-branch renderer, validates the JSON, and
+# refuses to post results for a commit that is no longer the PR head (no stale results).
+name: Spendwise AI QA Report
+
+on:
+  workflow_run:
+    workflows: ["Spendwise AI QA"]
+    types: [completed]
+
+permissions: {}
+
+concurrency:
+  group: spendwise-ai-qa-report-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish QA results
+    if: github.event.workflow_run.conclusion != 'cancelled' && github.event.workflow_run.conclusion != 'skipped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      checks: write
+      pull-requests: write
+    steps:
+      - name: Check out the trusted renderer (default branch only)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          sparse-checkout: spendwise-qa-agent/agent/cicd
+          sparse-checkout-cone-mode: true
+
+      - name: Download QA result
+        id: dl
+        continue-on-error: true # the QA job may have been skipped (push covered by a PR run)
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: spendwise-qa-result
+          path: ${{ runner.temp }}/qa-result
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+
+      - name: Publish JUnit results as a check run
+        if: steps.dl.outcome == 'success'
+        continue-on-error: true
+        uses: dorny/test-reporter@d61b558e8df85cb60d09ca3e5b09653b4477cea7 # v1
+        with:
+          artifact: spendwise-qa-junit
+          name: Spendwise AI QA tests
+          path: "*.xml"
+          reporter: java-junit
+          fail-on-error: false
+          max-annotations: 20
+
+      - name: Find the pull request for this exact commit
+        id: pr
+        if: steps.dl.outcome == 'success' && github.event.workflow_run.event == 'pull_request'
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        with:
+          script: |
+            const run = context.payload.workflow_run;
+            const fs = require('fs');
+            const meta = JSON.parse(fs.readFileSync(`${process.env.RUNNER_TEMP}/qa-result/event.json`, 'utf8'));
+            const prNumber = Number(meta.pr);
+            if (!Number.isInteger(prNumber) || prNumber <= 0) { core.notice('No PR number in the artifact.'); return; }
+            const { data: pr } = await github.rest.pulls.get({ owner: context.repo.owner, repo: context.repo.repo, pull_number: prNumber });
+            // The PR must belong to the run's head commit (defends against a forged PR number), and that
+            // commit must still be the PR head (a newer push has its own run: never post stale results).
+            if (pr.head.sha !== run.head_sha) {
+              core.notice(`PR #${prNumber} head is ${pr.head.sha}, this run tested ${run.head_sha}: not posting stale results.`);
+              return;
+            }
+            core.setOutput('number', String(prNumber));
+            core.setOutput('sha', run.head_sha);
+
+      - name: Render comment (trusted renderer, validated data)
+        if: steps.pr.outputs.number
+        env:
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          HEAD_SHA: ${{ steps.pr.outputs.sha }}
+        run: |
+          node spendwise-qa-agent/agent/cicd/pr-comment.mjs "$RUNNER_TEMP/qa-result/qa-result.json" \
+            --run-url "$RUN_URL" --expect-sha "$HEAD_SHA" > "$RUNNER_TEMP/comment.md"
+
+      - name: Create or update the PR comment
+        if: steps.pr.outputs.number
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        env:
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+        with:
+          script: |
+            const fs = require('fs');
+            const body = fs.readFileSync(`${process.env.RUNNER_TEMP}/comment.md`, 'utf8').slice(0, 60000);
+            const marker = '<!-- spendwise-ai-qa -->';
+            const issue_number = Number(process.env.PR_NUMBER);
+            const comments = await github.paginate(github.rest.issues.listComments, { owner: context.repo.owner, repo: context.repo.repo, issue_number, per_page: 100 });
+            const mine = comments.find((c) => c.user?.type === 'Bot' && c.body?.startsWith(marker));
+            if (mine) {
+              await github.rest.issues.updateComment({ owner: context.repo.owner, repo: context.repo.repo, comment_id: mine.id, body });
+              core.info(`Updated comment ${mine.id}`);
+            } else {
+              const { data } = await github.rest.issues.createComment({ owner: context.repo.owner, repo: context.repo.repo, issue_number, body });
+              core.info(`Created comment ${data.id}`);
+            }
